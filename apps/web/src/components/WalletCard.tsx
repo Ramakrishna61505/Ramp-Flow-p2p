@@ -5,7 +5,6 @@ import {
   Wallet,
   ArrowUpRight,
   ArrowDownLeft,
-  ArrowRight,
   Copy,
   Check,
   QrCode,
@@ -14,12 +13,8 @@ import {
   AlertCircle,
   Send,
   Store,
-  Trash2,
-  Smartphone,
-  Building2,
 } from 'lucide-react';
 import { CRYPTO_TOKENS, FIAT_CURRENCIES } from '@/lib/data';
-import { useAuth } from '@/lib/useAuth';
 import { Header } from './Header';
 import { P2PAdItem } from './MarketplaceCard';
 import { PostAdModal } from './PostAdModal';
@@ -85,11 +80,10 @@ interface WalletCardProps {
 export function WalletCard({
   showMenuIcon = true,
   showHeader = true,
-  onTradeClick,
+  onTradeClick: _onTradeClick,
   onNavigateToMarketplace,
 }: WalletCardProps) {
   const [isDark, setIsDark] = useState(true);
-  const { user } = useAuth();
 
   // Balances in LocalStorage
   const [balances, setBalances] = useState<Record<string, number>>(DEFAULT_BALANCES);
@@ -118,7 +112,7 @@ export function WalletCard({
   const [copied, setCopied] = useState(false);
 
   // Post Ad State
-  const [adSide, setAdSide] = useState<'sell' | 'buy'>('sell');
+  const [adSide] = useState<'sell' | 'buy'>('sell');
 
   // Load balances and ads from storage and listen to live updates
   useEffect(() => {
@@ -308,7 +302,7 @@ export function WalletCard({
     }, 1800);
   };
 
-  const handleDeleteAd = (adId: string) => {
+  const _handleDeleteAd = (adId: string) => {
     const updated = myAds.filter((a) => a.id !== adId);
     saveAds(updated);
   };

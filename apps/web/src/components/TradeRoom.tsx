@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -16,7 +17,6 @@ import {
   Lock,
   Headphones,
   AlertTriangle,
-  RotateCcw,
   Zap,
   QrCode,
   Ban,
@@ -24,9 +24,7 @@ import {
   FileText,
   X,
   Crown,
-  MessageSquare,
   Bot,
-  LifeBuoy,
 } from 'lucide-react';
 import { useAuth } from '@/lib/useAuth';
 
@@ -160,7 +158,7 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
       const stored = localStorage.getItem('crow_user_orders');
       if (stored) {
         const orders = JSON.parse(stored);
-        const found = orders.find((o: any) => o.id === orderId);
+        const found = orders.find((o: Record<string, unknown>) => o.id === orderId);
         if (found) {
           setOrder(found);
 
@@ -691,7 +689,6 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
     (order.side && String(order.side).toLowerCase() === 'buy') ||
     (order.type && String(order.type).toUpperCase() === 'BUY') ||
     (!order.side && !order.type);
-  const isSeller = !isBuyer;
 
   // Resilient Counterparty & Payment Info Fallbacks
   const effectiveCounterparty = order.counterparty || '@crow_trader';

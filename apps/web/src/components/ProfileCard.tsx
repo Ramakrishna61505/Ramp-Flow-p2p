@@ -18,7 +18,6 @@ import {
   Store,
   CreditCard,
   ChevronDown,
-  Check,
   Headphones,
 } from 'lucide-react';
 import { useAccountStatus } from '@/lib/useAccountStatus';

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Zap, Sun, Moon } from 'lucide-react';
+import { Sun, Moon } from 'lucide-react';
 import { RampFlowLogo } from './RampFlowLogo';
 import { AuthUser } from '@/lib/useAuth';
 
@@ -21,8 +21,8 @@ interface HeaderProps {
 export function Header({
   isDark,
   onToggleTheme,
-  onMenuClick,
-  showMenuIcon = false,
+  onMenuClick: _onMenuClick,
+  showMenuIcon: _showMenuIcon = false,
   tradeMode,
   onTradeModeChange,
 }: HeaderProps) {

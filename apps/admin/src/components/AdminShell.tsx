@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { CrowIcon } from './CrowLogo';
 import {
   ADMIN_NAV_ITEMS,
@@ -22,7 +22,7 @@ export function AdminShell({
   activeNav,
   onSelectNav,
   envLabel,
-  openOrdersCount = 1,
+  openOrdersCount: _openOrdersCount = 1,
   activeUsersCount = 2,
   children,
 }: AdminShellProps) {

@@ -9,12 +9,15 @@ export default tseslint.config(
       '**/build/**',
       '**/.expo/**',
       '**/coverage/**',
+      '**/.next/**',
+      '**/.turbo/**',
     ],
   },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {
     rules: {
+      'no-empty': ['error', { allowEmptyCatch: true }],
       '@typescript-eslint/no-unused-vars': [
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },

@@ -78,8 +78,9 @@ async function executeFetch(walletName: string, force = false): Promise<StatusSt
   }
 
   // Deduplicate in-flight requests across all mounted components
-  if (inFlightRequests.has(walletName)) {
-    return inFlightRequests.get(walletName)!;
+  const inFlight = inFlightRequests.get(walletName);
+  if (inFlight) {
+    return inFlight;
   }
 
   const fetchPromise = (async () => {
@@ -173,10 +174,11 @@ export function useAccountStatus(walletName: string = ''): AccountStatusData {
     }
 
     // Register subscriber
-    if (!subscribers.has(walletName)) {
-      subscribers.set(walletName, new Set());
+    let set = subscribers.get(walletName);
+    if (!set) {
+      set = new Set();
+      subscribers.set(walletName, set);
     }
-    const set = subscribers.get(walletName)!;
     const subscriber = (newState: StatusState) => {
       setState(newState);
     };

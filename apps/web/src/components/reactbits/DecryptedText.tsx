@@ -20,7 +20,6 @@ export function DecryptedText({
   animateOnHover = false,
 }: DecryptedTextProps) {
   const [displayText, setDisplayText] = useState(text);
-  const [isHovered, setIsHovered] = useState(false);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const startScramble = () => {
@@ -61,7 +60,6 @@ export function DecryptedText({
 
   const handleMouseEnter = () => {
     if (animateOnHover) {
-      setIsHovered(true);
       startScramble();
     }
   };

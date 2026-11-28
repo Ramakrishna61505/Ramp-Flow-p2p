@@ -64,29 +64,29 @@ export function OrdersCard({
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length > 0) {
           // Normalize format
-          const normalized = parsed.map((item: any) => ({
-            id: item.id,
-            type: (item.type || (item.side ? item.side.toUpperCase() : 'BUY')) as 'BUY' | 'SELL',
-            asset: item.asset || 'USDT',
-            network: item.network || 'TRC20',
-            fiatAmount: item.fiatAmount || 0,
-            cryptoAmount: item.cryptoAmount || 0,
-            status: item.status || 'PAYMENT_PENDING',
-            counterparty: item.counterparty || '@p2p_merchant',
-            paymentMethod: item.paymentMethod || 'UPI',
+          const normalized = parsed.map((item: Record<string, unknown>) => ({
+            id: String(item.id || ''),
+            type: (item.type || (item.side ? String(item.side).toUpperCase() : 'BUY')) as 'BUY' | 'SELL',
+            asset: (item.asset === 'USDC' ? 'USDC' : 'USDT') as 'USDT' | 'USDC',
+            network: String(item.network || 'TRC20'),
+            fiatAmount: Number(item.fiatAmount) || 0,
+            cryptoAmount: Number(item.cryptoAmount) || 0,
+            status: (item.status as OrderItem['status']) || 'PAYMENT_PENDING',
+            counterparty: String(item.counterparty || '@p2p_merchant'),
+            paymentMethod: (item.paymentMethod as 'UPI' | 'IMPS') || 'UPI',
             upiId:
-              item.upiId ||
-              `${(item.counterparty || 'merchant')
+              item.upiId ? String(item.upiId) :
+              `${String(item.counterparty || 'merchant')
                 .replace('@', '')
                 .toLowerCase()
                 .replace(/[^a-z0-9_]/g, '')}@okhdfcbank`,
-            bankDetails: item.bankDetails || {
+            bankDetails: (item.bankDetails as OrderItem['bankDetails']) || {
               accountNumber: '50100492817281',
               ifsc: 'HDFC0000128',
               bankName: 'HDFC Bank',
-              accountHolder: (item.counterparty || 'P2P MERCHANT').replace('@', '').toUpperCase(),
+              accountHolder: String(item.counterparty || 'P2P MERCHANT').replace('@', '').toUpperCase(),
             },
-            createdAt: item.createdAt ? new Date(item.createdAt).toLocaleDateString() : 'Just now',
+            createdAt: item.createdAt ? new Date(String(item.createdAt)).toLocaleDateString() : 'Just now',
           }));
           setOrders(normalized);
         }
@@ -111,7 +111,7 @@ export function OrdersCard({
         const raw = localStorage.getItem('crow_user_orders');
         if (raw) {
           const list = JSON.parse(raw);
-          const next = list.map((item: any) =>
+          const next = list.map((item: Record<string, unknown>) =>
             item.id === orderId ? { ...item, status: newStatus } : item,
           );
           localStorage.setItem('crow_user_orders', JSON.stringify(next));
@@ -419,7 +419,9 @@ export function OrdersCard({
                       </div>
                       <button
                         type="button"
-                        onClick={() => copyToClipboard(selectedOrder.upiId!)}
+                        onClick={() => {
+                          if (selectedOrder.upiId) copyToClipboard(selectedOrder.upiId);
+                        }}
                         className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 font-bold text-[10px] uppercase hover:bg-emerald-500/30 transition-colors cursor-pointer"
                       >
                         {copiedText === selectedOrder.upiId ? 'Copied!' : 'Copy'}
@@ -441,9 +443,11 @@ export function OrdersCard({
                           </span>
                           <button
                             type="button"
-                            onClick={() =>
-                              copyToClipboard(selectedOrder.bankDetails!.accountNumber!)
-                            }
+                            onClick={() => {
+                              if (selectedOrder.bankDetails?.accountNumber) {
+                                copyToClipboard(selectedOrder.bankDetails.accountNumber);
+                              }
+                            }}
                             className="text-[9px] text-emerald-400 font-bold uppercase underline"
                           >
                             Copy

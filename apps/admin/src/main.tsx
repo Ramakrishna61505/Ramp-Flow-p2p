@@ -226,7 +226,7 @@ function AdminConsoleApp() {
               if (entry && entry.accountStatus && entry.accountStatus !== u.accountStatus) {
                 return {
                   ...u,
-                  accountStatus: entry.accountStatus as any,
+                  accountStatus: entry.accountStatus as AdminUserSummary['accountStatus'],
                   statusReason: entry.statusReason ?? u.statusReason,
                 };
               }
@@ -257,16 +257,16 @@ function AdminConsoleApp() {
   // Load and poll dispute records for real-time synchronization with TradeRoom
   useEffect(() => {
     const loadDisputes = () => {
-      const applyDisputesData = (data: Record<string, any>) => {
+      const applyDisputesData = (data: Record<string, unknown>) => {
         if (!data || typeof data !== 'object') return;
         // Prioritize active dispute awaiting admin decision
         const pending = Object.values(data).find(
-          (d: any) => d && d.status === 'AWAITING_ADMIN_DECISION',
+          (d) => d && typeof d === 'object' && (d as Record<string, unknown>).status === 'AWAITING_ADMIN_DECISION',
         );
         if (pending) {
           setDispute((prev) => ({ ...prev, ...pending }));
-        } else if (data['DISP-2024-001']) {
-          setDispute((prev) => ({ ...prev, ...data['DISP-2024-001'] }));
+        } else if (data['DISP-2024-001'] && typeof data['DISP-2024-001'] === 'object') {
+          setDispute((prev) => ({ ...prev, ...(data['DISP-2024-001'] as Record<string, unknown>) }));
         }
       };
 
@@ -2399,7 +2399,6 @@ function AdminConsoleApp() {
                   {supportDeskMessages.map((msg, index) => {
                     const isSuper = msg.sender === 'super_admin';
                     const isSupport = msg.sender === 'support_admin';
-                    const isUser = msg.sender === 'buyer';
                     const isSystem = msg.sender === 'system';
 
                     if (isSystem) {

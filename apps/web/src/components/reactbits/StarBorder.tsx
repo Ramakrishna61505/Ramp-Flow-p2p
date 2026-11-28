@@ -8,7 +8,7 @@ interface StarBorderProps extends React.ButtonHTMLAttributes<HTMLButtonElement> 
   color?: string;
   speed?: string;
   children?: React.ReactNode;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export function StarBorder({

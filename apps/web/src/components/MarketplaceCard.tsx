@@ -13,7 +13,6 @@ import {
   Building2,
   Search,
   AlertCircle,
-  Plus,
   Sparkles,
 } from 'lucide-react';
 import { Header } from './Header';
@@ -40,7 +39,7 @@ export function MarketplaceCard({
   onModeChange,
   initialAsset = 'ALL',
   initialAmount,
-  onNavigateToWallet,
+  onNavigateToWallet: _onNavigateToWallet,
   onOrderCreated,
 }: MarketplaceCardProps) {
   const [isDark, setIsDark] = useState(true);
@@ -385,7 +384,7 @@ export function MarketplaceCard({
               </button>
             </div>
           ) : (
-            filteredAds.map((ad, idx) => (
+            filteredAds.map((ad) => (
               <div
                 key={ad.id}
                 className={`p-4 rounded-2xl border transition-all space-y-2.5 ${

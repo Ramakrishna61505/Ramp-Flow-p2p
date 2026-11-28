@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense, useTransition } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Zap, ArrowLeft, LogOut, Sun, Moon, ShieldCheck } from 'lucide-react';
+import { LogOut, Sun, Moon, ShieldCheck } from 'lucide-react';
 import { RampFlowLogo } from '@/components/RampFlowLogo';
 import { WidgetCard } from '@/components/WidgetCard';
 import { OrdersCard } from '@/components/OrdersCard';
@@ -131,7 +131,7 @@ function MainAppContent() {
             onNavigateToOrders={() => handleTabSwitch('orders')}
             onNavigateToMarketplace={(params) => {
               if (params?.mode) setTradeMode(params.mode);
-              if (params?.asset) setMarketAsset(params.asset as any);
+              if (params?.asset) setMarketAsset(params.asset as 'ALL' | 'USDT' | 'USDC');
               if (params?.amount) setMarketAmount(params.amount);
               handleTabSwitch('market');
             }}

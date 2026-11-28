@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Smartphone,
   Building2,
-  ShieldCheck,
 } from 'lucide-react';
 import { P2PAdItem } from '@/lib/p2p';
 import { useAuth } from '@/lib/useAuth';

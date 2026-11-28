@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="apps/web/public/icons/icon-192x192.png" alt="RAMP-FLOW" width="80" />
+  <img src="apps/web/public/rampflow-icon.png" alt="RAMP-FLOW" width="96" />
 </p>
 
 <h1 align="center">RAMP-FLOW</h1>

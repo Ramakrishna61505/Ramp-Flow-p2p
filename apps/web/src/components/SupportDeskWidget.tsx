@@ -8,11 +8,6 @@ import {
   Bot,
   Send,
   Paperclip,
-  X,
-  MessageSquare,
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
 } from 'lucide-react';
 import { useAuth } from '@/lib/useAuth';
 
