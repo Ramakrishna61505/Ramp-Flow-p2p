@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-heading: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --breakpoint-xs: 475px;
+  --color-onramp-primary: #10b981;
+  --color-onramp-primary-hover: #059669;
+}
+
+/* ==========================================================================
+   Global Typography Rules: JetBrains Mono (Google Fonts: 400 & 700)
+   ========================================================================== */
+*, *::before, *::after {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Body Text: font-normal (400), relaxed line-height (1.7) */
+body {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 400;
+  line-height: 1.7;
+  letter-spacing: -0.01em;
+}
+
+p, span, div, li, input, textarea, select {
+  font-family: inherit;
+}
+
+/* Key inline words emphasized using font-bold (700) */
+strong, b {
+  font-weight: 700 !important;
+}
+
+/* Headings: font-bold (700), tight letter-spacing (-0.03em), generous line-height (1.2) */
+h1, h2, h3, h4, h5, h6, .font-heading {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.03em !important;
+  line-height: 1.2 !important;
+}
+
+/* Navigation, Category Tags, and Nav Links: font-medium (500) at 11.5px (0.72rem), balanced letter-spacing (0.04em) */
+nav a,
+nav button,
+.nav-link,
+.category-tag,
+.metadata-tag {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-weight: 500;
+  font-size: 0.72rem; /* 11.5px */
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+:root {
+  --surface-100: #ffffff;
+  --surface-200: #f6f7f9;
+  --surface-300: #eef0f4;
+  --surface-400: #e1e4ea;
+  --surface-500: #94a3b8;
+  --surface-600: #475569;
+  --surface-700: #1e293b;
+  --surface-800: #0f172a;
+  --bg-page: #f0f2f5;
+  --card-border: #e2e8f0;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --nav-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html.dark {
+  --surface-100: #16181d;
+  --surface-200: #1e2127;
+  --surface-300: #272b33;
+  --surface-400: #333842;
+  --surface-500: #64748b;
+  --surface-600: #94a3b8;
+  --surface-700: #cbd5e1;
+  --surface-800: #f8fafc;
+  --bg-page: #0a0b0d;
+  --card-border: #23272f;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+}
+
+/* Background Atmospheric Glow for Desktop */
+.ambient-glow {
+  background: radial-gradient(circle at 50% 30%, rgba(16, 185, 129, 0.12) 0%, transparent 60%),
+              radial-gradient(circle at 20% 70%, rgba(59, 130, 246, 0.08) 0%, transparent 50%);
+}
+
+.ambient-grid {
+  background-size: 32px 32px;
+  background-image: 
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.4);
+}
+
+@keyframes shine {
+  0% {
+    background-position: 200% center;
+  }
+  100% {
+    background-position: -200% center;
+  }
+}
+
+.animate-shine {
+  animation: shine 4s linear infinite;
+}
+
+/* Suppress Next.js dev indicators and overlays that interfere with mobile testing */
+nextjs-portal,
+[data-nextjs-toast],
+[data-nextjs-dialog-overlay] {
+  display: none !important;
+}
+

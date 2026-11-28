@@ -1,0 +1,31 @@
+{
+  "name": "rampflow_p2p",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RAMP-FLOW institutional custodial INR P2P crypto protocol monorepo",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm --workspace=@ramp-flow/web run dev",
+    "dev:admin": "npm --workspace=@ramp-flow/admin run dev",
+    "typecheck": "npm run --workspaces --if-present typecheck",
+    "lint": "eslint .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "build": "npm run --workspaces --if-present build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@types/node": "^22.10.2",
+    "eslint": "^9.17.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.19.0",
+    "vitest": "^2.1.8"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

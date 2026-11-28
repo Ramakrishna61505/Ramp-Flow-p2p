@@ -1,0 +1,21 @@
+{
+  "name": "@ramp-flow/transfers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@ramp-flow/config": "*",
+    "@ramp-flow/custody": "*",
+    "@ramp-flow/ledger": "*",
+    "@ramp-flow/types": "*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.json"
+  }
+}
