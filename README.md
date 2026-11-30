@@ -147,7 +147,7 @@ rampflow_p2p/
 | **Frontend** | Next.js 16.4.6, React, TypeScript, Tailwind CSS |
 | **Admin** | Vite, React, TypeScript, Tailwind CSS |
 | **Backend** | Supabase (PostgreSQL + Auth + Storage + Edge Functions) |
-| **Database** | PostgreSQL with 10 sequential migrations, full RLS |
+| **Database** | PostgreSQL with 13 sequential migrations, full RLS |
 | **Monorepo** | Turborepo with npm workspaces |
 | **Testing** | Vitest — 14 suites, 51 tests |
 | **Type Safety** | TypeScript strict mode, Zod runtime validation |
@@ -157,7 +157,7 @@ rampflow_p2p/
 
 ## Database Schema
 
-10 migration files build the complete schema:
+13 migration files build the complete schema:
 
 | Migration | Purpose |
 |-----------|---------|
@@ -171,6 +171,9 @@ rampflow_p2p/
 | `withdrawals_and_deposits` | On-chain deposit detection, withdrawal requests, sweeper |
 | `admin_console_rpcs` | Admin RPC functions for dashboard, user management |
 | `risk_kyc_and_controls` | KYC tiers, velocity limits, risk flags, fraud index |
+| `order_creation_idempotency` | Replay-safe order creation and per-user idempotency keys |
+| `order_request_table_rls` | Prevents direct client access to private order request records |
+| `order_request_grants` | Restricts request-table access to the privileged RPC |
 
 ---
 
@@ -198,6 +201,38 @@ npm run dev:web
 # Start the admin console
 npm run dev:admin
 ```
+
+### Local Supabase Database
+
+Install and start Docker Desktop first. On Windows, Docker Desktop should use the WSL 2 backend. From the repository root:
+
+```bash
+# Create supabase/config.jsonc if it does not exist yet
+npx supabase init
+
+# Start the local Supabase services and apply migrations
+npx supabase start
+
+# Check local service URLs and confirm migration history
+npx supabase status
+npx supabase migration list
+
+# Check the local schema
+npx supabase db lint --fail-on warning
+
+# Run local PostgreSQL integration tests (pgTAP)
+npx supabase test db
+```
+
+The local database is available at `postgresql://postgres:postgres@127.0.0.1:54322/postgres`; Supabase Studio is at `http://127.0.0.1:54323`. Local email messages are captured by Inbucket at `http://127.0.0.1:54324`.
+
+To discard local database contents and replay all migrations from scratch, use:
+
+```bash
+npx supabase db reset --no-seed
+```
+
+This reset is destructive to the local database. Do not pass `--remote`, link this development workspace to a hosted project, or use these instructions against production. The repository currently has no SQL seed file, so local test data must be added separately.
 
 ### Quality Commands
 
