@@ -37,11 +37,11 @@ export function PostAdModal({
   const [adPriceInr, setAdPriceInr] = useState('89.50');
   const [adMinInr, setAdMinInr] = useState('500');
   const [adMaxInr, setAdMaxInr] = useState('');
-  const [adPaymentUpi, setAdPaymentUpi] = useState(true);
-  const [adPaymentImps, setAdPaymentImps] = useState(true);
-  const [adUpiId, setAdUpiId] = useState(user?.upiId || 'crow_trader@icici');
+  const [adPaymentUpi, setAdPaymentUpi] = useState(Boolean(user?.upiId));
+  const [adPaymentImps, setAdPaymentImps] = useState(false);
+  const [adUpiId, setAdUpiId] = useState(user?.upiId ?? '');
   const [adBankName, setAdBankName] = useState('HDFC Bank');
-  const [adAccountHolder, setAdAccountHolder] = useState(user?.displayName || 'CROW TRADER');
+  const [adAccountHolder, setAdAccountHolder] = useState(user?.displayName || '');
   const [adAccountNumber, setAdAccountNumber] = useState('98765432104892');
   const [adIfsc, setAdIfsc] = useState('HDFC0001234');
   const [adTerms, setAdTerms] = useState('Instant UPI / IMPS settlement. 100% custodial release.');
@@ -178,11 +178,11 @@ export function PostAdModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="w-full max-w-md rounded-3xl bg-[var(--surface-100)] border border-[var(--card-border)] p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="w-full max-w-md rounded-3xl glass-card p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between border-b border-[var(--card-border)] pb-3">
           <div>
-            <span className="text-xs uppercase font-extrabold text-emerald-400">
+            <span className="text-xs uppercase font-extrabold text-[var(--brand-text)] tracking-wider">
               P2P Merchant Engine
             </span>
             <h3 className="font-heading font-extrabold text-base text-[var(--text-main)]">
@@ -236,7 +236,7 @@ export function PostAdModal({
                   onClose();
                   onNavigateToMarket?.();
                 }}
-                className="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow-md transition-colors cursor-pointer"
+                className="py-2.5 btn-primary-pill font-bold text-xs cursor-pointer"
               >
                 View in Marketplace →
               </button>
@@ -264,8 +264,8 @@ export function PostAdModal({
                   onClick={() => setAdSide('buy')}
                   className={`py-2 rounded-xl border font-bold transition-all cursor-pointer ${
                     adSide === 'buy'
-                      ? 'bg-emerald-500/15 border-emerald-500 text-emerald-400 font-extrabold shadow-xs'
-                      : 'bg-[var(--surface-200)] border-[var(--card-border)] text-[var(--surface-500)] hover:text-emerald-400'
+                      ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--brand-text)] font-extrabold shadow-xs'
+                      : 'bg-[var(--input-bg)] border-[var(--card-border)] text-[var(--surface-500)] hover:text-[var(--brand-text)]'
                   }`}
                 >
                   Buy Crypto (With INR)
@@ -285,11 +285,11 @@ export function PostAdModal({
                   }}
                   className={`py-2 rounded-xl border font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                     adAsset === 'USDT'
-                      ? 'bg-emerald-500/15 border-emerald-500 text-emerald-400'
-                      : 'bg-[var(--surface-200)] border-[var(--card-border)] text-[var(--surface-500)]'
+                      ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--brand-text)]'
+                      : 'bg-[var(--input-bg)] border-[var(--card-border)] text-[var(--surface-500)]'
                   }`}
                 >
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                  <span className="w-2 h-2 rounded-full bg-[#22C55E]" />
                   <span>USDT</span>
                 </button>
                 <button
@@ -316,7 +316,7 @@ export function PostAdModal({
                 <label className="font-semibold text-[var(--surface-500)]">
                   Ad Total Quantity ({adAsset})
                 </label>
-                <span className="text-[10px] text-emerald-400 font-bold">
+                <span className="text-[10px] text-[var(--brand-text)] font-bold tabular-nums">
                   Available: {availableBal.toFixed(2)} {adAsset}
                 </span>
               </div>
@@ -330,13 +330,13 @@ export function PostAdModal({
                   className={`w-full pl-3.5 pr-14 py-2 rounded-xl bg-[var(--surface-200)] border text-sm font-bold text-[var(--text-main)] focus:outline-none ${
                     isAdOverBalance
                       ? 'border-rose-500 focus:border-rose-500'
-                      : 'border-[var(--card-border)] focus:border-emerald-500'
+                      : 'border-[var(--card-border)] focus:border-neutral-500'
                   }`}
                 />
                 <button
                   type="button"
                   onClick={() => setAdAmount(String(availableBal))}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-extrabold text-[10px] uppercase cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--brand-text)] border border-[var(--accent-border)] font-extrabold text-[10px] uppercase cursor-pointer"
                 >
                   MAX
                 </button>
@@ -361,7 +361,7 @@ export function PostAdModal({
                 step="0.05"
                 value={adPriceInr}
                 onChange={(e) => setAdPriceInr(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-emerald-500"
+                className="w-full px-3.5 py-2 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-neutral-500"
               />
             </div>
 
@@ -374,7 +374,7 @@ export function PostAdModal({
                   placeholder="500"
                   value={adMinInr}
                   onChange={(e) => setAdMinInr(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs font-bold text-[var(--text-main)] focus:outline-none focus:border-emerald-500"
+                  className="w-full px-3.5 py-2 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs font-bold text-[var(--text-main)] focus:outline-none focus:border-neutral-500"
                 />
               </div>
               <div className="space-y-1">
@@ -384,7 +384,7 @@ export function PostAdModal({
                   placeholder="Total INR"
                   value={adMaxInr}
                   onChange={(e) => setAdMaxInr(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs font-bold text-[var(--text-main)] focus:outline-none focus:border-emerald-500"
+                  className="w-full px-3.5 py-2 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs font-bold text-[var(--text-main)] focus:outline-none focus:border-neutral-500"
                 />
               </div>
             </div>
@@ -400,10 +400,10 @@ export function PostAdModal({
                     type="checkbox"
                     checked={adPaymentUpi}
                     onChange={(e) => setAdPaymentUpi(e.target.checked)}
-                    className="rounded accent-emerald-500 cursor-pointer"
+                    className="rounded accent-[#10B981] cursor-pointer"
                   />
                   <span className="font-bold flex items-center gap-1">
-                    <Smartphone className="w-3.5 h-3.5 text-emerald-400" /> UPI
+                    <Smartphone className="w-3.5 h-3.5 text-[var(--brand-text)]" /> UPI
                   </span>
                 </label>
 
@@ -423,8 +423,8 @@ export function PostAdModal({
 
             {/* UPI Details Input (if UPI selected) */}
             {adPaymentUpi && (
-              <div className="space-y-1 p-2.5 rounded-xl bg-emerald-500/5 border border-emerald-500/20">
-                <label className="font-semibold text-emerald-400 text-[11px] flex items-center gap-1">
+              <div className="space-y-1 p-2.5 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent-border)]">
+                <label className="font-semibold text-[var(--brand-text)] text-[11px] flex items-center gap-1">
                   <Smartphone className="w-3 h-3" /> Your UPI ID / VPA
                 </label>
                 <input
@@ -432,7 +432,7 @@ export function PostAdModal({
                   placeholder="username@okhdfcbank"
                   value={adUpiId}
                   onChange={(e) => setAdUpiId(e.target.value)}
-                  className="w-full px-3 py-1.5 rounded-lg bg-[var(--surface-100)] border border-[var(--card-border)] text-xs text-[var(--text-main)] focus:outline-none focus:border-emerald-500"
+                  className="w-full px-3 py-1.5 rounded-lg bg-[var(--surface-100)] border border-[var(--card-border)] text-xs text-[var(--text-main)] focus:outline-none focus:border-neutral-500"
                 />
               </div>
             )}
@@ -449,28 +449,28 @@ export function PostAdModal({
                     placeholder="Bank Name (e.g. HDFC)"
                     value={adBankName}
                     onChange={(e) => setAdBankName(e.target.value)}
-                    className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--surface-100)] border border-[var(--card-border)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500"
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--surface-100)] border border-[var(--card-border)] text-xs text-[var(--text-main)] focus:outline-none focus:border-neutral-500"
                   />
                   <input
                     type="text"
                     placeholder="Account Holder"
                     value={adAccountHolder}
                     onChange={(e) => setAdAccountHolder(e.target.value)}
-                    className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--surface-100)] border border-[var(--card-border)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500"
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--surface-100)] border border-[var(--card-border)] text-xs text-[var(--text-main)] focus:outline-none focus:border-neutral-500"
                   />
                   <input
                     type="text"
                     placeholder="Account Number"
                     value={adAccountNumber}
                     onChange={(e) => setAdAccountNumber(e.target.value)}
-                    className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--surface-100)] border border-[var(--card-border)] text-xs text-[var(--text-main)] font-mono focus:outline-none focus:border-blue-500"
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--surface-100)] border border-[var(--card-border)] text-xs text-[var(--text-main)] font-mono focus:outline-none focus:border-neutral-500"
                   />
                   <input
                     type="text"
                     placeholder="IFSC Code"
                     value={adIfsc}
                     onChange={(e) => setAdIfsc(e.target.value.toUpperCase())}
-                    className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--surface-100)] border border-[var(--card-border)] text-xs text-[var(--text-main)] font-mono uppercase focus:outline-none focus:border-blue-500"
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--surface-100)] border border-[var(--card-border)] text-xs text-[var(--text-main)] font-mono uppercase focus:outline-none focus:border-neutral-500"
                   />
                 </div>
               </div>
@@ -483,17 +483,17 @@ export function PostAdModal({
                 type="text"
                 value={adTerms}
                 onChange={(e) => setAdTerms(e.target.value)}
-                className="w-full px-3 py-1.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] focus:outline-none focus:border-emerald-500"
+                className="w-full px-3 py-1.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] focus:outline-none focus:border-neutral-500"
               />
             </div>
 
             <button
               type="submit"
               disabled={isAdOverBalance || !parseFloat(adAmount)}
-              className={`w-full py-3.5 rounded-xl text-white font-heading font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed ${
+              className={`w-full py-3.5 rounded-full text-white font-heading font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed ${
                 adSide === 'sell'
                   ? 'bg-rose-500 hover:bg-rose-600 shadow-rose-500/25'
-                  : 'bg-emerald-500 hover:bg-emerald-600 shadow-emerald-500/25'
+                  : 'btn-primary-pill'
               }`}
             >
               <Store className="w-4 h-4" />

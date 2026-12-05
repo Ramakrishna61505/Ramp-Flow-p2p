@@ -34,7 +34,7 @@ const FEATURE_ACTIONS: FeatureAction[] = [
     category: 'Risk & Accounts',
     title: 'Account Clearance & Restoration',
     badge: 'Safe Recovery',
-    badgeColor: '#10b981',
+    badgeColor: '#B9FF66',
     description:
       'Re-enables full trading access for a blocked user once KYC identity, bank passbook, or clean UPI VPA is verified.',
     permissions: 'SUPPORT_ADMIN & SUPER_ADMIN',
@@ -66,7 +66,7 @@ const FEATURE_ACTIONS: FeatureAction[] = [
     category: 'Security & RBAC',
     title: 'Dual-Control Step-Up Re-Authentication',
     badge: 'High Security',
-    badgeColor: '#38bdf8',
+    badgeColor: '#B9FF66',
     description:
       'Enforces biometric or hardware security token confirmation before allowing any destructive administrative operation.',
     permissions: 'SUPER_ADMIN',
@@ -82,7 +82,7 @@ const FEATURE_ACTIONS: FeatureAction[] = [
     category: 'P2P Escrow',
     title: 'Double-Entry Custodial Escrow Arbitration',
     badge: 'Zero Slippage',
-    badgeColor: '#10b981',
+    badgeColor: '#B9FF66',
     description:
       'Inspects cryptographic lock state and Indian bank UTR transfer slips to release crypto to buyer or refund seller.',
     permissions: 'SUPPORT_ADMIN & SUPER_ADMIN',
@@ -114,7 +114,7 @@ const FEATURE_ACTIONS: FeatureAction[] = [
     category: 'Ledger & Audit',
     title: 'Continuous Balance Reconciliation & Audit Logs',
     badge: 'Cryptographic Proof',
-    badgeColor: '#34d399',
+    badgeColor: '#B9FF66',
     description:
       'Executes zero-discrepancy balance audits across internal double-entry ledgers against on-chain custodial reserves.',
     permissions: 'SUPPORT_ADMIN & SUPER_ADMIN',
@@ -149,7 +149,7 @@ export function FeatureActionsCatalog() {
     <div
       style={{
         borderRadius: 16,
-        backgroundColor: 'var(--admin-surface, #0f172a)',
+        backgroundColor: 'var(--admin-surface, #1E1F1E)',
         border: '1px solid var(--admin-border, rgba(255, 255, 255, 0.08))',
         padding: 20,
         boxShadow: '0 8px 30px rgba(0, 0, 0, 0.35)',
@@ -167,24 +167,24 @@ export function FeatureActionsCatalog() {
       >
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#f8fafc' }}>
+            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#FFFFFF' }}>
               Admin Console Capabilities & Action Directory
             </h3>
             <span
               style={{
                 fontSize: 10,
                 fontWeight: 700,
-                backgroundColor: 'rgba(56, 189, 248, 0.15)',
-                color: '#38bdf8',
+                backgroundColor: 'rgba(185, 255, 102, 0.15)',
+                color: '#B9FF66',
                 padding: '2px 8px',
                 borderRadius: 12,
-                border: '1px solid rgba(56, 189, 248, 0.3)',
+                border: '1px solid rgba(185, 255, 102, 0.3)',
               }}
             >
               {FEATURE_ACTIONS.length} ACTIONS AVAILABLE
             </span>
           </div>
-          <p style={{ margin: '4px 0 0', fontSize: 12, color: '#94a3b8' }}>
+          <p style={{ margin: '4px 0 0', fontSize: 12, color: '#B0B0B0' }}>
             Reference guide for institutional controls, compliance enforcement, and risk operations.
           </p>
         </div>
@@ -201,13 +201,13 @@ export function FeatureActionsCatalog() {
                 borderRadius: 8,
                 border:
                   selectedCategory === cat
-                    ? '1px solid rgba(16, 185, 129, 0.3)'
+                    ? '1px solid rgba(185, 255, 102, 0.3)'
                     : '1px solid var(--admin-border, rgba(255, 255, 255, 0.08))',
                 backgroundColor:
                   selectedCategory === cat
-                    ? 'rgba(16, 185, 129, 0.15)'
+                    ? 'rgba(185, 255, 102, 0.15)'
                     : 'rgba(255, 255, 255, 0.02)',
-                color: selectedCategory === cat ? '#34d399' : '#94a3b8',
+                color: selectedCategory === cat ? '#B9FF66' : '#B0B0B0',
                 fontSize: 11,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -229,10 +229,10 @@ export function FeatureActionsCatalog() {
               style={{
                 borderRadius: 12,
                 backgroundColor: isExpanded
-                  ? 'var(--admin-surface-elevated, #162238)'
+                  ? 'var(--admin-surface-elevated, #252625)'
                   : 'rgba(255, 255, 255, 0.02)',
                 border: isExpanded
-                  ? '1px solid rgba(16, 185, 129, 0.3)'
+                  ? '1px solid rgba(185, 255, 102, 0.3)'
                   : '1px solid var(--admin-border, rgba(255, 255, 255, 0.06))',
                 overflow: 'hidden',
                 transition: 'all 180ms ease',
@@ -260,7 +260,7 @@ export function FeatureActionsCatalog() {
                     }}
                   />
                   <div>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: '#f8fafc' }}>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: '#FFFFFF' }}>
                       {action.title}
                     </span>
                     <span
@@ -268,7 +268,7 @@ export function FeatureActionsCatalog() {
                         marginLeft: 8,
                         fontSize: 10,
                         fontWeight: 600,
-                        color: '#64748b',
+                        color: '#B0B0B0',
                       }}
                     >
                       {action.category}
@@ -293,7 +293,7 @@ export function FeatureActionsCatalog() {
                   <span
                     style={{
                       fontSize: 12,
-                      color: '#64748b',
+                      color: '#B0B0B0',
                       transform: isExpanded ? 'rotate(180deg)' : 'none',
                       transition: 'transform 0.2s',
                     }}
@@ -317,7 +317,7 @@ export function FeatureActionsCatalog() {
                     gap: 10,
                   }}
                 >
-                  <p style={{ margin: 0, color: '#94a3b8', lineHeight: 1.5 }}>
+                  <p style={{ margin: 0, color: '#B0B0B0', lineHeight: 1.5 }}>
                     {action.description}
                   </p>
 
@@ -335,7 +335,7 @@ export function FeatureActionsCatalog() {
                       style={{
                         fontSize: 11,
                         fontWeight: 700,
-                        color: '#f8fafc',
+                        color: '#FFFFFF',
                         textTransform: 'uppercase',
                       }}
                     >
@@ -343,7 +343,7 @@ export function FeatureActionsCatalog() {
                     </span>
                     {action.steps.map((st, i) => (
                       <div key={i} style={{ display: 'flex', gap: 8, color: '#cbd5e1' }}>
-                        <span style={{ color: '#10b981', fontWeight: 700 }}>{i + 1}.</span>
+                        <span style={{ color: '#B9FF66', fontWeight: 700 }}>{i + 1}.</span>
                         <span>{st}</span>
                       </div>
                     ))}
@@ -355,16 +355,16 @@ export function FeatureActionsCatalog() {
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       fontSize: 11,
-                      color: '#64748b',
+                      color: '#B0B0B0',
                       paddingTop: 4,
                     }}
                   >
                     <span>
                       Required Role:{' '}
-                      <strong style={{ color: '#f8fafc' }}>{action.permissions}</strong>
+                      <strong style={{ color: '#FFFFFF' }}>{action.permissions}</strong>
                     </span>
                     <span>
-                      Impact: <strong style={{ color: '#38bdf8' }}>{action.impact}</strong>
+                      Impact: <strong style={{ color: '#B9FF66' }}>{action.impact}</strong>
                     </span>
                   </div>
                 </div>

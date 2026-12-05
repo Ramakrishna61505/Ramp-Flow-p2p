@@ -28,7 +28,7 @@ export function BottomNav({ activeTab, onTabChange }: BottomNavProps) {
   return (
     <nav
       data-testid="bottomNav-container"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--surface-100)]/95 backdrop-blur-xl border-t border-[var(--card-border)] px-2 pt-2 pb-[max(12px,env(safe-area-inset-bottom))] shadow-2xl transition-all"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--bg-sidebar)] backdrop-blur-xl border-t border-[var(--sidebar-border)] px-2 pt-2 pb-[max(12px,env(safe-area-inset-bottom))] transition-colors"
       aria-label="Mobile Navigation"
     >
       <div className="flex items-center justify-around max-w-md mx-auto">
@@ -40,19 +40,19 @@ export function BottomNav({ activeTab, onTabChange }: BottomNavProps) {
               key={tab.id}
               type="button"
               onClick={() => onTabChange(tab.id)}
-              className={`flex flex-col items-center gap-1 py-1 px-3 rounded-xl transition-all duration-200 ease-out cursor-pointer active:scale-95 ${
+              className={`flex flex-col items-center gap-1 py-1 px-3 rounded-full transition-colors cursor-pointer ${
                 isActive
-                  ? 'text-emerald-500 font-bold scale-105'
-                  : 'text-[var(--surface-500)] hover:text-emerald-400 hover:bg-emerald-500/10 font-medium'
+                  ? 'text-[var(--brand-text)] font-semibold'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] font-normal'
               }`}
             >
               <div className="relative">
                 <Icon className="w-5 h-5" />
                 {tab.id === 'orders' && (
-                  <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-500" />
+                  <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#10B981]" />
                 )}
               </div>
-              <span className="text-[11px] font-normal tracking-[0.08em] uppercase">{tab.label}</span>
+              <span className="text-[11px] tracking-[0.02em]">{tab.label}</span>
             </button>
           );
         })}

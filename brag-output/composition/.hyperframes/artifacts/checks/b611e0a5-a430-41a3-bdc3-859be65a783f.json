@@ -1,0 +1,1002 @@
+{
+  "ok": false,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": false,
+    "errorCount": 1,
+    "warningCount": 6,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "composition_file_too_large",
+        "severity": "warning",
+        "message": "This HTML composition file has 362 lines. Smaller sub-compositions are easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\shyam\\Music\\rampflow\\rampflow_p2p\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Split coherent scenes or layers into separate .html files under compositions/, then mount them from the parent with data-composition-src so each file stays small enough to inspect, revise, and validate independently."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 4 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\shyam\\Music\\rampflow\\rampflow_p2p\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into separate .html files under compositions/ and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "font_family_without_font_face",
+        "severity": "error",
+        "message": "Font family used without @font-face declaration: sfmono-regular. These are not in the auto-resolved font list, so the renderer cannot supply them automatically. Text will fall back to a generic font, producing incorrect typography in the video.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\shyam\\Music\\rampflow\\rampflow_p2p\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add @font-face { font-family: '...'; src: url('capture/assets/fonts/...woff2'); } for each font family, pointing to the captured .woff2 files, or switch to a Google Fonts family. An OS font such as PingFang SC or Hiragino Sans renders locally from the installed copy, but a cloud render has no copy and refuses it."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"scene-1\"> is a timeline element that contains nested <div id=\"s1-pill\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-1",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\shyam\\Music\\rampflow\\rampflow_p2p\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"scene-1\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"scene-2\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-2",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\shyam\\Music\\rampflow\\rampflow_p2p\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"scene-2\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"scene-3\"> is a timeline element that contains nested <div id=\"s3-card\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-3",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\shyam\\Music\\rampflow\\rampflow_p2p\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"scene-3\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"scene-4\"> is a timeline element that contains nested <div id=\"s4-metrics\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-4",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\shyam\\Music\\rampflow\\rampflow_p2p\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"scene-4\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      }
+    ],
+    "filesScanned": 1
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 8,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-hook-drop\" is 0.11s but its slot (data-duration) is 0.50s — the slot is shortened to the media length when rendered. Set data-duration to ~0.11s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "root",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-start": "0"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-chip-click\" is 0.01s but its slot (data-duration) is 0.20s — the slot is shortened to the media length when rendered. Set data-duration to ~0.01s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "root",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-start": "0"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-cta-click\" is 0.01s but its slot (data-duration) is 0.20s — the slot is shortened to the media length when rendered. Set data-duration to ~0.01s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "root",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-start": "0"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-escrow-reveal\" is 0.19s but its slot (data-duration) is 0.40s — the slot is shortened to the media length when rendered. Set data-duration to ~0.19s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "root",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-start": "0"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-upi-verified\" is 0.19s but its slot (data-duration) is 0.40s — the slot is shortened to the media length when rendered. Set data-duration to ~0.19s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "root",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-start": "0"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-metric-1\" is 0.11s but its slot (data-duration) is 0.30s — the slot is shortened to the media length when rendered. Set data-duration to ~0.11s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "root",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-start": "0"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-metric-2\" is 0.11s but its slot (data-duration) is 0.30s — the slot is shortened to the media length when rendered. Set data-duration to ~0.11s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "root",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-start": "0"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-metric-3\" is 0.11s but its slot (data-duration) is 0.30s — the slot is shortened to the media length when rendered. Set data-duration to ~0.11s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "root",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-start": "0"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      }
+    ]
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "duration": 19.43,
+    "samples": [
+      1.079,
+      3.238,
+      5.397,
+      7.556,
+      9.715,
+      11.874,
+      14.033,
+      16.192,
+      18.351
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 0,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1.079,
+      5.397,
+      9.715,
+      14.033,
+      18.351
+    ],
+    "checked": 39,
+    "passed": 39
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 5,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "first_frame_empty",
+        "severity": "warning",
+        "message": "Frame 0 shows only the background, and the first frame is the thumbnail on social players: have the title or key image already on screen at 0 s instead of entering from nothing; see references/review.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"Direct peer-to-peer settlement from your bank account wit...\" (14 words) is on screen 1.87 s (±0.01 s), under its 3.53 s floor: hold it about 0.5 s + 0.3 s a word (4.70 s here) before it leaves or changes; see references/motion.md.",
+        "text": "Direct peer-to-peer settlement from your bank account with automated double-entry custody.",
+        "selector": "#s1-sub",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 549.64,
+          "y": 705.89,
+          "width": 820.7000000000002,
+          "height": 78
+        },
+        "time": 1.573,
+        "words": 14,
+        "seconds": 1.868,
+        "floorSeconds": 3.525,
+        "measured": [
+          {
+            "time": 1.246,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 1.37,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 1.495,
+            "opacity": 0.11,
+            "heightPx": 78
+          },
+          {
+            "time": 1.619,
+            "opacity": 0.7,
+            "heightPx": 78
+          },
+          {
+            "time": 1.744,
+            "opacity": 0.95,
+            "heightPx": 78
+          },
+          {
+            "time": 1.868,
+            "opacity": 1,
+            "heightPx": 78
+          },
+          {
+            "time": 1.993,
+            "opacity": 1,
+            "heightPx": 78
+          },
+          {
+            "time": 2.989,
+            "opacity": 1,
+            "heightPx": 78
+          },
+          {
+            "time": 3.114,
+            "opacity": 1,
+            "heightPx": 78
+          },
+          {
+            "time": 3.238,
+            "opacity": 0.99,
+            "heightPx": 78
+          },
+          {
+            "time": 3.363,
+            "opacity": 0.86,
+            "heightPx": 78
+          },
+          {
+            "time": 3.487,
+            "opacity": 0.26,
+            "heightPx": 78
+          },
+          {
+            "time": 3.612,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 3.737,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 43 text elements stay under it for 0.5 s or more, the smallest \"Fast Network\" at 16 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Fast Network",
+        "selector": "span.fast-badge",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1423.42,
+          "y": 685.1,
+          "width": 101.29,
+          "height": 20.88
+        },
+        "time": 3.986,
+        "times": [
+          0.249,
+          3.737,
+          3.737,
+          3.986,
+          3.986,
+          3.986,
+          3.986,
+          3.986,
+          3.986,
+          3.986,
+          3.986,
+          3.986,
+          3.986,
+          3.986,
+          3.986,
+          3.986,
+          3.986,
+          3.986,
+          7.598,
+          7.598,
+          7.598,
+          8.968,
+          8.968,
+          8.968,
+          9.217,
+          9.217,
+          9.217,
+          9.217,
+          10.213,
+          10.213,
+          10.213,
+          10.213,
+          11.334,
+          11.334,
+          11.334,
+          11.334,
+          13.202,
+          13.202,
+          14.323,
+          14.323,
+          15.444,
+          15.444,
+          17.686
+        ],
+        "fontPx": 15.91,
+        "floorPx": 28,
+        "seconds": 4.733,
+        "elements": [
+          {
+            "selector": "span.fast-badge",
+            "text": "Fast Network",
+            "fontPx": 15.91,
+            "time": 3.986,
+            "seconds": 4.733
+          },
+          {
+            "selector": "#s2-chip-10k",
+            "text": "+₹10k",
+            "fontPx": 17.46,
+            "time": 3.986,
+            "seconds": 4.733
+          },
+          {
+            "selector": "#s2-widget > div:nth-of-type(2) > span:nth-of-type(1)",
+            "text": "You Pay",
+            "fontPx": 17.9,
+            "time": 3.986,
+            "seconds": 4.733
+          },
+          {
+            "selector": "#s2-widget > div:nth-of-type(2) > span:nth-of-type(2)",
+            "text": "Instant UPI / IMPS",
+            "fontPx": 17.9,
+            "time": 3.986,
+            "seconds": 4.733
+          },
+          {
+            "selector": "div.preset-row > div:nth-of-type(1)",
+            "text": "+₹5k",
+            "fontPx": 17.9,
+            "time": 3.986,
+            "seconds": 4.733
+          },
+          {
+            "selector": "div.preset-row > div:nth-of-type(3)",
+            "text": "+₹25k",
+            "fontPx": 17.9,
+            "time": 3.986,
+            "seconds": 4.733
+          },
+          {
+            "selector": "div.preset-row > div:nth-of-type(4)",
+            "text": "+₹50k",
+            "fontPx": 17.9,
+            "time": 3.986,
+            "seconds": 4.733
+          },
+          {
+            "selector": "#s2-widget > div:nth-of-type(5) > span:nth-of-type(1)",
+            "text": "You Receive",
+            "fontPx": 17.9,
+            "time": 3.986,
+            "seconds": 4.733
+          },
+          {
+            "selector": "#s2-widget > div:nth-of-type(5) > span:nth-of-type(2)",
+            "text": "Chain: TRC20",
+            "fontPx": 17.9,
+            "time": 3.986,
+            "seconds": 4.733
+          },
+          {
+            "selector": "div.rate-row > span:nth-of-type(1)",
+            "text": "1 USDT ≈ ₹91.49",
+            "fontPx": 17.9,
+            "time": 3.986,
+            "seconds": 4.733
+          },
+          {
+            "selector": "#s2-match > span:nth-of-type(1)",
+            "text": "Matched: (99.8%)",
+            "fontPx": 18,
+            "time": 7.598,
+            "seconds": 1.121
+          },
+          {
+            "selector": "#s2-match > span:nth-of-type(1) > strong:nth-of-type(1)",
+            "text": "@merchant_desk",
+            "fontPx": 18,
+            "time": 7.598,
+            "seconds": 1.121
+          },
+          {
+            "selector": "span.mono.input-label-accent",
+            "text": "₹91.49 / USDT",
+            "fontPx": 18,
+            "time": 7.598,
+            "seconds": 1.121
+          },
+          {
+            "selector": "#s3-step1 > div:nth-of-type(2)",
+            "text": "ESCROW_LOCKED",
+            "fontPx": 18,
+            "time": 9.217,
+            "seconds": 3.861
+          },
+          {
+            "selector": "#s3-step2 > div:nth-of-type(2)",
+            "text": "UPI VERIFIED",
+            "fontPx": 18,
+            "time": 10.213,
+            "seconds": 2.865
+          },
+          {
+            "selector": "#s3-step3 > div:nth-of-type(2)",
+            "text": "COMPLETED",
+            "fontPx": 18,
+            "time": 11.334,
+            "seconds": 1.744
+          },
+          {
+            "selector": "div.widget-tabs > div:nth-of-type(1)",
+            "text": "Express Trade",
+            "fontPx": 19.89,
+            "time": 3.986,
+            "seconds": 4.733
+          },
+          {
+            "selector": "div.widget-tab.active",
+            "text": "P2P Market",
+            "fontPx": 19.89,
+            "time": 3.986,
+            "seconds": 4.733
+          },
+          {
+            "selector": "div.escrow-header > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "Automated Trade Room",
+            "fontPx": 19.96,
+            "time": 8.968,
+            "seconds": 4.11
+          },
+          {
+            "selector": "div.escrow-id.mono",
+            "text": "ORDER #RF-84920 • @merchant_desk",
+            "fontPx": 19.96,
+            "time": 8.968,
+            "seconds": 4.11
+          },
+          {
+            "selector": "#s2-copy > div:nth-of-type(1)",
+            "text": "Instant Quote Engine",
+            "fontPx": 20,
+            "time": 3.737,
+            "seconds": 4.982
+          },
+          {
+            "selector": "#s3-step1 > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+            "text": "107.89 USDT debited from seller & locked in platform custody",
+            "fontPx": 20,
+            "time": 9.217,
+            "seconds": 3.861
+          },
+          {
+            "selector": "#s3-step2 > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+            "text": "₹10,000.00 sent directly • VPA fraud-scored",
+            "fontPx": 20,
+            "time": 10.213,
+            "seconds": 2.865
+          },
+          {
+            "selector": "#s3-step3 > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+            "text": "107.89 USDT credited to your wallet with 0.25% flat fee",
+            "fontPx": 20,
+            "time": 11.334,
+            "seconds": 1.744
+          },
+          {
+            "selector": "#s4-m1 > div:nth-of-type(3)",
+            "text": "Verified P2P liquidity",
+            "fontPx": 20,
+            "time": 13.202,
+            "seconds": 4.236
+          },
+          {
+            "selector": "#s4-m2 > div:nth-of-type(3)",
+            "text": "Direct UPI & IMPS",
+            "fontPx": 20,
+            "time": 14.323,
+            "seconds": 3.115
+          },
+          {
+            "selector": "#s4-m3 > div:nth-of-type(3)",
+            "text": "Zero hidden spread",
+            "fontPx": 20,
+            "time": 15.444,
+            "seconds": 1.994
+          },
+          {
+            "selector": "div.outro-rail.mono",
+            "text": "USDT • USDC • UPI • IMPS",
+            "fontPx": 21.85,
+            "time": 17.686,
+            "seconds": 1.744
+          },
+          {
+            "selector": "#s2-widget > div:nth-of-type(3) > div:nth-of-type(2) > span:nth-of-type(1)",
+            "text": "INR",
+            "fontPx": 21.88,
+            "time": 3.986,
+            "seconds": 4.733
+          },
+          {
+            "selector": "#s2-widget > div:nth-of-type(6) > div:nth-of-type(2) > span:nth-of-type(1)",
+            "text": "USDT",
+            "fontPx": 21.88,
+            "time": 3.986,
+            "seconds": 4.733
+          },
+          {
+            "selector": "div.escrow-fiat.mono",
+            "text": "₹10,000.00 INR",
+            "fontPx": 21.96,
+            "time": 8.968,
+            "seconds": 4.11
+          },
+          {
+            "selector": "#s1-pill > span:nth-of-type(1)",
+            "text": "0.25% Flat Platform Fee • Instant UPI & IMPS Settlement",
+            "fontPx": 22,
+            "time": 0.249,
+            "seconds": 3.239
+          },
+          {
+            "selector": "#s3-step1 > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "01",
+            "fontPx": 22,
+            "time": 9.217,
+            "seconds": 3.861
+          },
+          {
+            "selector": "#s3-step2 > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "02",
+            "fontPx": 22,
+            "time": 10.213,
+            "seconds": 2.865
+          },
+          {
+            "selector": "#s3-step3 > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "03",
+            "fontPx": 22,
+            "time": 11.334,
+            "seconds": 1.744
+          },
+          {
+            "selector": "#s2-cta > span:nth-of-type(1)",
+            "text": "View Available Ads →",
+            "fontPx": 23.57,
+            "time": 3.986,
+            "seconds": 4.733
+          },
+          {
+            "selector": "div.side-body",
+            "text": "Pick an amount, lock your rate on Tron or Polygon, and match with verified merchants in seconds.",
+            "fontPx": 24,
+            "time": 3.737,
+            "seconds": 4.982
+          },
+          {
+            "selector": "#s3-step1 > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+            "text": "Custody Lock Confirmed",
+            "fontPx": 26,
+            "time": 9.217,
+            "seconds": 3.861
+          },
+          {
+            "selector": "#s3-step2 > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+            "text": "Direct UPI / IMPS Payment",
+            "fontPx": 26,
+            "time": 10.213,
+            "seconds": 2.865
+          },
+          {
+            "selector": "#s3-step3 > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+            "text": "Instant Crypto Release",
+            "fontPx": 26,
+            "time": 11.334,
+            "seconds": 1.744
+          },
+          {
+            "selector": "#s4-m1 > div:nth-of-type(2)",
+            "text": "Volume Settled",
+            "fontPx": 26,
+            "time": 13.202,
+            "seconds": 4.236
+          },
+          {
+            "selector": "#s4-m2 > div:nth-of-type(2)",
+            "text": "Avg. Delivery",
+            "fontPx": 26,
+            "time": 14.323,
+            "seconds": 3.115
+          },
+          {
+            "selector": "#s4-m3 > div:nth-of-type(2)",
+            "text": "Platform Fee",
+            "fontPx": 26,
+            "time": 15.444,
+            "seconds": 1.994
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "The film's last line \"RAMP-FLOW\" (2 words) is on screen 1.86 s (±0.01 s), under the 2.00 s a closing line needs: hold it about 0.5 s + 0.3 s a word and at least 2 s before the film ends; see references/motion.md.",
+        "text": "RAMP-FLOW",
+        "selector": "div.brand-wordmark",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 767.1,
+          "y": 397.48,
+          "width": 524.82,
+          "height": 121.16999999999996
+        },
+        "time": 17.57,
+        "words": 2,
+        "seconds": 1.864,
+        "floorSeconds": 2,
+        "measured": [
+          {
+            "time": 17.313,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 17.437,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 17.562,
+            "opacity": 0.39,
+            "heightPx": 119
+          },
+          {
+            "time": 17.686,
+            "opacity": 0.83,
+            "heightPx": 121
+          },
+          {
+            "time": 17.811,
+            "opacity": 0.97,
+            "heightPx": 122
+          },
+          {
+            "time": 17.935,
+            "opacity": 1,
+            "heightPx": 122
+          },
+          {
+            "time": 18.06,
+            "opacity": 1,
+            "heightPx": 122
+          },
+          {
+            "time": 18.932,
+            "opacity": 1,
+            "heightPx": 122
+          },
+          {
+            "time": 19.056,
+            "opacity": 1,
+            "heightPx": 122
+          },
+          {
+            "time": 19.181,
+            "opacity": 1,
+            "heightPx": 122
+          },
+          {
+            "time": 19.305,
+            "opacity": 1,
+            "heightPx": 122
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "The film's last line \"Institutional-Grade P2P Crypto On/Off-Ramp for India\" (9 words) is on screen 1.86 s (±0.01 s), under the 2.40 s a closing line needs: hold it about 0.5 s + 0.3 s a word and at least 2 s before the film ends; see references/motion.md.",
+        "text": "Institutional-Grade P2P Crypto On/Off-Ramp for India",
+        "selector": "div.outro-tagline",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 511.32,
+          "y": 545.46,
+          "width": 897.3400000000001,
+          "height": 45.690000000000055
+        },
+        "time": 17.57,
+        "words": 9,
+        "seconds": 1.864,
+        "floorSeconds": 2.4,
+        "measured": [
+          {
+            "time": 17.313,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 17.437,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 17.562,
+            "opacity": 0.39,
+            "heightPx": 45
+          },
+          {
+            "time": 17.686,
+            "opacity": 0.83,
+            "heightPx": 46
+          },
+          {
+            "time": 17.811,
+            "opacity": 0.97,
+            "heightPx": 46
+          },
+          {
+            "time": 17.935,
+            "opacity": 1,
+            "heightPx": 46
+          },
+          {
+            "time": 18.06,
+            "opacity": 1,
+            "heightPx": 46
+          },
+          {
+            "time": 18.932,
+            "opacity": 1,
+            "heightPx": 46
+          },
+          {
+            "time": 19.056,
+            "opacity": 1,
+            "heightPx": 46
+          },
+          {
+            "time": 19.181,
+            "opacity": 1,
+            "heightPx": 46
+          },
+          {
+            "time": 19.305,
+            "opacity": 1,
+            "heightPx": 46
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 156
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

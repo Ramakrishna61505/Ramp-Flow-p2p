@@ -34,6 +34,29 @@ describe('assertAccountAccess', () => {
     });
     expect(result.ok).toBe(true);
   });
+
+  it.each(['BLOCKED', 'PENDING_REVIEW'] as const)(
+    'blocks %s accounts from protected workflows',
+    (accountStatus) => {
+      const result = assertAccountAccess({
+        id: 'user-2',
+        walletName: 'crow_limited',
+        displayName: null,
+        walletNameInitialized: true,
+        accountStatus,
+        statusReason: null,
+        kycStatus: 'NOT_STARTED',
+      });
+
+      expect(result).toEqual({
+        ok: false,
+        error: {
+          code: 'ACCOUNT_NOT_ACTIVE',
+          message: 'Your account is not active.',
+        },
+      });
+    },
+  );
 });
 
 describe('createAuthService', () => {
@@ -48,6 +71,58 @@ describe('createAuthService', () => {
       expect(res.error.code).toBe('INVALID_EMAIL');
     }
     expect(signInWithOtp).not.toHaveBeenCalled();
+  });
+
+  it('uses the requested account-creation policy when sending an email OTP', async () => {
+    const signInWithOtp = vi.fn().mockResolvedValue({ error: null });
+    const mockClient = { auth: { signInWithOtp } } as unknown as SupabaseClient;
+    const auth = createAuthService(mockClient);
+
+    await auth.sendEmailOtp('trader@example.test', false);
+    await auth.sendEmailOtp('new-trader@example.test', true);
+
+    expect(signInWithOtp).toHaveBeenNthCalledWith(1, {
+      email: 'trader@example.test',
+      options: { shouldCreateUser: false },
+    });
+    expect(signInWithOtp).toHaveBeenNthCalledWith(2, {
+      email: 'new-trader@example.test',
+      options: { shouldCreateUser: true },
+    });
+  });
+
+  it('verifies a trimmed email OTP using Supabase email verification', async () => {
+    const verifyOtp = vi.fn().mockResolvedValue({
+      data: { user: { id: 'user-1' } },
+      error: null,
+    });
+    const mockClient = { auth: { verifyOtp } } as unknown as SupabaseClient;
+    const auth = createAuthService(mockClient);
+
+    const result = await auth.verifyEmailOtp('trader@example.test', ' 123456 ');
+
+    expect(verifyOtp).toHaveBeenCalledWith({
+      email: 'trader@example.test',
+      token: '123456',
+      type: 'email',
+    });
+    expect(result).toEqual({ ok: true, data: { userId: 'user-1' } });
+  });
+
+  it('surfaces Supabase OTP verification failures', async () => {
+    const verifyOtp = vi.fn().mockResolvedValue({
+      data: { user: null },
+      error: { message: 'Token has expired or is invalid' },
+    });
+    const mockClient = { auth: { verifyOtp } } as unknown as SupabaseClient;
+    const auth = createAuthService(mockClient);
+
+    const result = await auth.verifyEmailOtp('trader@example.test', '123456');
+
+    expect(result).toEqual({
+      ok: false,
+      error: { code: 'AUTH_ERROR', message: 'Token has expired or is invalid' },
+    });
   });
 
   it('rejects invalid wallet name before calling RPC', async () => {

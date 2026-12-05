@@ -24,7 +24,7 @@ import { CurrencyModal } from './CurrencyModal';
 import { AuthModal } from './AuthModal';
 import { NavigationProgress } from './NavigationProgress';
 import { findBestMatchingAd, P2PAdItem } from '@/lib/p2p';
-import { ShinyText } from './reactbits';
+import { useTheme } from '@/lib/ThemeProvider';
 
 interface WidgetCardProps {
   currentMode?: 'buy' | 'sell';
@@ -50,7 +50,7 @@ export function WidgetCard({
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [isDark, setIsDark] = useState(true);
+  const { isDark, toggleTheme } = useTheme();
   const [mode, setMode] = useState<'buy' | 'sell'>(currentMode);
   const [tradeType, setTradeType] = useState<'p2p' | 'express'>('p2p');
   const [selectedFiat, setSelectedFiat] = useState<FiatCurrency>(FIAT_CURRENCIES[0]);
@@ -107,15 +107,6 @@ export function WidgetCard({
   const handleModeSwitch = (newMode: 'buy' | 'sell') => {
     setMode(newMode);
     onModeChange?.(newMode);
-  };
-
-  // Toggle Theme
-  const toggleTheme = () => {
-    const nextDark = !isDark;
-    setIsDark(nextDark);
-    if (typeof document !== 'undefined') {
-      document.documentElement.classList.toggle('dark', nextDark);
-    }
   };
 
   // Timer countdown
@@ -305,7 +296,7 @@ export function WidgetCard({
     <div
       id="pull-region"
       data-testid="pageCard"
-      className="card bg-[var(--surface-100)] relative overflow-hidden max-w-md mx-auto rounded-2xl sm:rounded-3xl w-full shadow-xl border border-[var(--card-border)] flex flex-col transition-all duration-300"
+      className="card glass-card text-[var(--text-main)] relative overflow-hidden max-w-md mx-auto w-full flex flex-col transition-all duration-300"
     >
       <NavigationProgress
         isLoading={isNavigating}
@@ -328,16 +319,16 @@ export function WidgetCard({
         />
       )}
 
-      {/* Binance P2P Trade Style Tabs: Express Trade vs P2P Market */}
+      {/* P2P Trade Style Tabs: Express Trade vs P2P Market */}
       <div className="px-4 pt-3.5 sm:px-7">
-        <div className="flex items-center p-1 rounded-2xl bg-[var(--surface-200)]/80 border border-[var(--card-border)] text-xs font-heading font-extrabold shadow-inner">
+        <div className="flex items-center p-1 rounded-full bg-[var(--input-bg)] border border-[var(--input-border)] text-xs font-semibold">
           <button
             type="button"
             onClick={() => setTradeType('express')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl transition-all cursor-pointer ${
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-full transition-all cursor-pointer ${
               tradeType === 'express'
-                ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md shadow-emerald-500/20'
-                : 'text-[var(--surface-500)] hover:text-[var(--text-main)]'
+                ? 'bg-[#10B981] text-white font-bold shadow-sm'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
             }`}
           >
             <Zap className="w-3.5 h-3.5 fill-current" />
@@ -346,10 +337,10 @@ export function WidgetCard({
           <button
             type="button"
             onClick={() => setTradeType('p2p')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl transition-all cursor-pointer ${
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-full transition-all cursor-pointer ${
               tradeType === 'p2p'
-                ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md shadow-emerald-500/20'
-                : 'text-[var(--surface-500)] hover:text-[var(--text-main)]'
+                ? 'bg-[#10B981] text-white font-bold shadow-sm'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
             }`}
           >
             <Store className="w-3.5 h-3.5" />
@@ -379,10 +370,10 @@ export function WidgetCard({
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs font-semibold text-[var(--surface-500)]">
             <span>{mode === 'buy' ? 'You Pay' : 'You Sell'}</span>
-            <ShinyText text="Instant UPI / IMPS" className="text-xs" />
+            <span className="text-xs font-medium text-[var(--text-muted)]">Instant UPI / IMPS</span>
           </div>
 
-          <div className="relative flex items-center justify-between bg-[var(--surface-200)]/70 hover:bg-[var(--surface-200)] border border-[var(--card-border)] focus-within:border-emerald-500/70 focus-within:ring-2 focus-within:ring-emerald-500/15 rounded-2xl p-3 sm:p-3.5 transition-all shadow-inner">
+          <div className="relative flex items-center justify-between bg-[var(--input-bg)] border border-[var(--input-border)] focus-within:border-[var(--input-focus)] rounded-2xl p-3 sm:p-3.5 transition-all">
             <div className="flex-1 pr-3">
               <input
                 type="text"
@@ -394,7 +385,7 @@ export function WidgetCard({
                 data-testid="fiatAmount-input"
                 inputMode="decimal"
                 placeholder="0.00"
-                className="w-full bg-transparent text-2xl font-heading font-extrabold text-[var(--text-main)] focus:outline-none tracking-tight"
+                className="w-full bg-transparent text-2xl font-mono tabular-nums font-bold text-[var(--text-main)] focus:outline-none tracking-tight"
               />
             </div>
 
@@ -402,10 +393,10 @@ export function WidgetCard({
               type="button"
               onClick={() => openModal('fiat')}
               data-testid="fiatDrawerOpen-button"
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--surface-100)] border border-[var(--card-border)] hover:border-emerald-500/40 shadow-xs transition-all active:scale-95 shrink-0 cursor-pointer"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--surface-200)] border border-[var(--card-border)] hover:border-[var(--card-border-hover)] transition-all active:scale-95 shrink-0 cursor-pointer"
               title="Payment rail: INR (India)"
             >
-              <span className="w-5 h-5 rounded-full overflow-hidden inline-flex items-center justify-center border border-white/20 shrink-0 shadow-xs">
+              <span className="w-5 h-5 rounded-full overflow-hidden inline-flex items-center justify-center border border-[var(--card-border)] shrink-0 shadow-xs">
                 <svg viewBox="0 0 640 480" className="w-full h-full object-cover">
                   <path fill="#FF9933" d="M0 0h640v160H0z" />
                   <path fill="#FFFFFF" d="M0 160h640v160H0z" />
@@ -421,7 +412,7 @@ export function WidgetCard({
               >
                 {selectedFiat.code}
               </span>
-              <ChevronDown className="w-4 h-4 text-[var(--surface-500)]" />
+              <ChevronDown className="w-4 h-4 text-[var(--text-muted)]" />
             </button>
           </div>
 
@@ -435,7 +426,7 @@ export function WidgetCard({
                   setFiatInputStr(amt.toString());
                   setIsFiatEditing(true);
                 }}
-                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[var(--surface-200)] text-[var(--surface-600)] hover:text-emerald-400 hover:bg-emerald-500/15 border border-[var(--card-border)] hover:border-emerald-500/30 transition-all active:scale-95 shrink-0 cursor-pointer"
+                className="px-3 py-1 rounded-full text-xs font-mono tabular-nums font-semibold bg-[var(--surface-200)] text-[var(--text-muted)] hover:text-[var(--brand-text)] hover:border-[var(--accent-border)] border border-[var(--card-border)] transition-all active:scale-95 shrink-0 cursor-pointer"
               >
                 +{selectedFiat.symbol}
                 {amt >= 1000 ? `${amt / 1000}k` : amt}
@@ -454,7 +445,7 @@ export function WidgetCard({
         </div>
 
         {/* Direction Swap Button */}
-        <div className="flex justify-center -my-2.5 relative z-10">
+        <div className="flex justify-center relative z-10">
           <button
             type="button"
             onClick={toggleMode}
@@ -476,14 +467,14 @@ export function WidgetCard({
             <button
               type="button"
               onClick={() => openModal('crypto')}
-              className="text-emerald-500 hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-[var(--brand-text)] hover:underline flex items-center gap-1 cursor-pointer"
             >
               <span>Chain: {currentNetwork.shortName}</span>
               <ChevronDown className="w-3 h-3" />
             </button>
           </div>
 
-          <div className="relative flex items-center justify-between bg-[var(--surface-200)]/70 hover:bg-[var(--surface-200)] border border-[var(--card-border)] focus-within:border-emerald-500/70 focus-within:ring-2 focus-within:ring-emerald-500/15 rounded-2xl p-3 sm:p-3.5 transition-all shadow-inner">
+          <div className="relative flex items-center justify-between bg-[var(--input-bg)] border border-[var(--input-border)] focus-within:border-[var(--input-focus)] rounded-2xl p-3 sm:p-3.5 transition-all">
             <div className="flex-1 pr-3">
               <input
                 type="text"
@@ -495,7 +486,7 @@ export function WidgetCard({
                 data-testid="cryptoAmount-input"
                 inputMode="decimal"
                 placeholder="0.00"
-                className="w-full bg-transparent text-2xl font-heading font-extrabold text-[var(--text-main)] focus:outline-none tracking-tight"
+                className="w-full bg-transparent text-2xl font-mono tabular-nums font-bold text-[var(--text-main)] focus:outline-none tracking-tight"
               />
             </div>
 
@@ -503,7 +494,7 @@ export function WidgetCard({
               type="button"
               onClick={() => openModal('crypto')}
               data-testid="cryptoDrawerOpen-button"
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--surface-100)] border border-[var(--card-border)] hover:border-emerald-500/40 shadow-xs transition-all active:scale-95 shrink-0 cursor-pointer"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--surface-200)] border border-[var(--card-border)] hover:border-[var(--card-border-hover)] transition-all active:scale-95 shrink-0 cursor-pointer"
             >
               <img
                 src={selectedCrypto.logo}
@@ -514,7 +505,7 @@ export function WidgetCard({
                 <span className="font-bold text-sm text-[var(--text-main)]" data-testid="coinCode">
                   {selectedCrypto.code}
                 </span>
-                <span className="text-[9px] uppercase font-bold text-emerald-500">
+                <span className="text-[9px] uppercase font-bold text-[var(--brand-text)]">
                   {currentNetwork.shortName}
                 </span>
               </div>
@@ -523,15 +514,12 @@ export function WidgetCard({
           </div>
 
           <div className="flex items-center justify-between text-xs text-[var(--surface-500)] pt-0.5">
-            <span data-testid="coinRate" className="font-medium">
+            <span data-testid="coinRate" className="font-medium font-mono tabular-nums">
               1 {selectedCrypto.code} ≈ {selectedFiat.symbol}
               {unitRate.toLocaleString(undefined, {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
               })}
-            </span>
-            <span className="text-[11px] font-semibold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded">
-              Fast Network
             </span>
           </div>
         </div>
@@ -619,12 +607,12 @@ export function WidgetCard({
             !!validationError ||
             !parseFloat(fiatInputStr)
           }
-          className={`w-full py-3.5 sm:py-4 rounded-2xl font-heading font-extrabold text-sm sm:text-base tracking-wide text-white shadow-xl transition-all duration-200 flex items-center justify-center gap-2 ${
+          className={`w-full py-4 rounded-xl font-semibold text-sm sm:text-base tracking-wide transition-all duration-200 flex items-center justify-center gap-2 ${
             isAuthenticated && (isBlocked || isBanned)
-              ? 'bg-rose-600/80 cursor-not-allowed opacity-60'
+              ? 'bg-rose-600/80 cursor-not-allowed opacity-60 text-white'
               : mode === 'sell'
-                ? 'bg-gradient-to-r from-rose-500 via-rose-600 to-red-600 hover:from-rose-600 hover:to-red-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-rose-500/25 active:scale-[0.98] cursor-pointer'
-                : 'bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-600 hover:to-teal-600 disabled:opacity-50 disabled:cursor-not-allowed shadow-emerald-500/25 active:scale-[0.98] cursor-pointer'
+                ? 'bg-rose-500 hover:bg-rose-600 active:scale-[0.98] text-white cursor-pointer shadow-lg shadow-rose-500/20'
+                : 'btn-primary-pill cursor-pointer active:scale-[0.98]'
           }`}
         >
           <span>
@@ -642,7 +630,7 @@ export function WidgetCard({
                   ? `View Available Buyers`
                   : `View Available Ads`}
           </span>
-          {!(isAuthenticated && (isBlocked || isBanned)) && <ArrowRight className="w-5 h-5" />}
+          {!(isAuthenticated && (isBlocked || isBanned)) && <ArrowRight className="w-4 h-4" />}
         </button>
 
         {/* Secondary Switcher Link / Action */}
@@ -654,7 +642,7 @@ export function WidgetCard({
               className={`text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer ${
                 mode === 'sell'
                   ? 'text-rose-500 hover:text-rose-400'
-                  : 'text-emerald-500 hover:text-emerald-400'
+                  : 'text-[var(--brand-text)] hover:opacity-80'
               }`}
             >
               <Zap className="w-3.5 h-3.5 fill-current" />
@@ -672,34 +660,19 @@ export function WidgetCard({
           )}
         </div>
 
-        <div className="flex items-center justify-center gap-3 sm:gap-4 text-[10px] sm:text-[11px] text-[var(--surface-500)] font-semibold pt-1 pb-1 flex-wrap">
-          <div className="flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-            <span>Zero Hidden Fees</span>
-          </div>
-          <span>•</span>
-          <div className="flex items-center gap-1">
-            <Zap className="w-3.5 h-3.5 text-emerald-500 fill-emerald-500" />
-            <span>Instant Delivery</span>
-          </div>
-          <span>•</span>
-          <span>VASP Registered</span>
-        </div>
+        {/* Primary / Secondary Footer Link End */}
       </div>
 
       {/* Express Trade Order Confirmation Sheet */}
       {showExpressSheet && matchedAd && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
-          <div className="w-full max-w-sm rounded-3xl bg-[var(--surface-100)] border border-[var(--card-border)] p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in">
+          <div className="w-full max-w-sm rounded-3xl glass-card p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--card-border)] pb-3">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-400">
-                  <Zap className="w-4 h-4 fill-emerald-400" />
+                <div className="w-8 h-8 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--brand-text)]">
+                  <Zap className="w-4 h-4 fill-current" />
                 </div>
                 <div>
-                  <span className="text-[10px] uppercase font-extrabold text-emerald-400 tracking-wider">
-                    Binance P2P Express Match
-                  </span>
                   <h3 className="font-heading font-extrabold text-sm text-[var(--text-main)]">
                     {mode === 'buy' ? 'Express Buy Crypto' : 'Express Sell Crypto'}
                   </h3>
@@ -715,10 +688,10 @@ export function WidgetCard({
             </div>
 
             {/* Matched Merchant Banner */}
-            <div className="p-3.5 rounded-2xl bg-[var(--surface-200)] border border-[var(--card-border)] space-y-2">
+            <div className="p-3.5 rounded-2xl bg-[var(--input-bg)] border border-[var(--card-border)] space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <div className="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 font-bold text-xs flex items-center justify-center">
+                  <div className="w-6 h-6 rounded-lg bg-[var(--accent-soft)] text-[var(--brand-text)] border border-[var(--accent-border)] font-bold text-xs flex items-center justify-center">
                     {matchedAd.advertiser.charAt(0).toUpperCase()}
                   </div>
                   <span className="font-extrabold text-xs text-[var(--text-main)]">
@@ -742,7 +715,7 @@ export function WidgetCard({
                   <span className="text-[10px] text-[var(--surface-500)] block">
                     Settlement Rail
                   </span>
-                  <span className="font-bold text-emerald-400">
+                  <span className="font-bold text-[var(--brand-text)]">
                     {matchedAd.paymentMethods.join(' / ')}
                   </span>
                 </div>
@@ -750,12 +723,12 @@ export function WidgetCard({
             </div>
 
             {/* Order Summary */}
-            <div className="p-3.5 rounded-2xl bg-[var(--surface-200)]/60 border border-[var(--card-border)] space-y-2 text-xs">
+            <div className="p-3.5 rounded-2xl bg-[var(--input-bg)] border border-[var(--card-border)] space-y-2 text-xs">
               <div className="flex justify-between py-0.5">
                 <span className="text-[var(--surface-500)]">
                   {mode === 'buy' ? 'Total Payable:' : 'Total Receive:'}
                 </span>
-                <span className="font-bold text-[var(--text-main)] font-mono">
+                <span className="font-bold text-[var(--text-main)] font-mono tabular-nums">
                   ₹{parseFloat(fiatInputStr).toLocaleString('en-IN')}
                 </span>
               </div>
@@ -763,7 +736,7 @@ export function WidgetCard({
                 <span className="text-[var(--surface-500)]">
                   {mode === 'buy' ? 'Crypto Receive:' : 'Crypto Sell:'}
                 </span>
-                <span className="font-bold text-emerald-400 font-mono">
+                <span className="font-bold text-[var(--brand-text)] font-mono tabular-nums">
                   {(parseFloat(fiatInputStr) / matchedAd.priceInr).toFixed(2)} {selectedCrypto.code}
                 </span>
               </div>
@@ -773,20 +746,14 @@ export function WidgetCard({
               </div>
               <div className="flex justify-between py-0.5">
                 <span className="text-[var(--surface-500)]">Platform Fee:</span>
-                <span className="font-bold text-emerald-400">₹0.00 (0% Fee)</span>
-              </div>
-              <div className="flex justify-between py-0.5">
-                <span className="text-[var(--surface-500)]">Protection:</span>
-                <span className="font-bold text-emerald-400 flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5" /> Double-Entry Custodial
-                </span>
+                <span className="font-bold text-[var(--brand-text)]">₹0.00 (0% Fee)</span>
               </div>
             </div>
 
             {/* Payment Counterparty Info if Buying */}
             {mode === 'buy' && (
-              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs space-y-1">
-                <div className="text-[10px] font-bold text-emerald-400 uppercase tracking-wide">
+              <div className="p-3 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent-border)] text-xs space-y-1">
+                <div className="text-[10px] font-bold text-[var(--brand-text)] uppercase tracking-wide">
                   Seller Payment Destination
                 </div>
                 <div className="font-mono text-xs font-extrabold text-[var(--text-main)]">
@@ -843,7 +810,7 @@ export function WidgetCard({
                   router.push(`/app?tab=trade-room&orderId=${generatedId}`);
                 }, 800);
               }}
-              className="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 font-heading font-extrabold text-white text-xs shadow-lg shadow-emerald-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3.5 btn-primary-pill font-heading font-extrabold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               {isOrderLocking ? (
                 <>
@@ -863,11 +830,11 @@ export function WidgetCard({
 
       {/* Checkout Payment Sheet */}
       {showCheckout && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-3xl bg-[var(--surface-100)] border border-[var(--card-border)] p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
+          <div className="w-full max-w-sm rounded-3xl glass-card p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--card-border)] pb-3">
               <div>
-                <span className="text-xs uppercase font-extrabold text-emerald-500">
+                <span className="text-xs uppercase font-extrabold text-[var(--brand-text)] tracking-wider">
                   {mode === 'buy' ? 'Confirm P2P Order' : 'Sell Crypto P2P'}
                 </span>
                 <h3 className="font-heading font-extrabold text-base text-[var(--text-main)]">
@@ -888,7 +855,7 @@ export function WidgetCard({
             <div className="p-3 rounded-2xl bg-[var(--surface-200)] border border-[var(--card-border)] space-y-2 text-xs">
               <div className="flex justify-between py-0.5">
                 <span className="text-[var(--surface-500)]">Transfer Via:</span>
-                <span className="font-bold text-emerald-500">Instant UPI / IMPS</span>
+                <span className="font-bold text-[var(--brand-text)]">Instant UPI / IMPS</span>
               </div>
               <div className="flex justify-between py-0.5">
                 <span className="text-[var(--surface-500)]">UPI ID:</span>
@@ -910,7 +877,7 @@ export function WidgetCard({
                 setShowCheckout(false);
                 onNavigateToOrders?.();
               }}
-              className="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 font-heading font-extrabold text-white text-xs shadow-lg shadow-emerald-500/25 transition-all"
+              className="w-full py-3.5 btn-primary-pill font-heading font-extrabold text-xs"
             >
               I Have Paid ₹{quote.totalPayable.toLocaleString()} — View Order
             </button>

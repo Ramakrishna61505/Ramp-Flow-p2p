@@ -9,6 +9,7 @@ export interface AuthServiceError {
     | 'INVALID_WALLET_NAME'
     | 'ACCOUNT_BANNED'
     | 'ACCOUNT_CLOSED'
+    | 'ACCOUNT_NOT_ACTIVE'
     | 'SESSION_REVOKED'
     | 'AUTH_ERROR';
   message: string;
@@ -88,6 +89,15 @@ export function assertAccountAccess(profile: UserProfile): AuthResult<UserProfil
       },
     };
   }
+  if (profile.accountStatus !== 'ACTIVE') {
+    return {
+      ok: false,
+      error: {
+        code: 'ACCOUNT_NOT_ACTIVE',
+        message: profile.statusReason ?? 'Your account is not active.',
+      },
+    };
+  }
   return { ok: true, data: profile };
 }
 
@@ -110,11 +120,33 @@ export function createSupabaseAnonClient(
 }
 
 /**
+ * Creates a Supabase client that keeps authenticated admin sessions in memory only.
+ */
+export function createSupabaseEphemeralClient(
+  config: Pick<RuntimeConfig, 'supabaseUrl' | 'supabaseAnonKey'>,
+  options: { detectSessionInUrl?: boolean } = {},
+): SupabaseClient {
+  if (!config.supabaseUrl || !config.supabaseAnonKey) {
+    throw new Error('Missing SUPABASE_URL or SUPABASE_ANON_KEY');
+  }
+  return createClient(config.supabaseUrl, config.supabaseAnonKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: true,
+      detectSessionInUrl: options.detectSessionInUrl ?? true,
+    },
+  });
+}
+
+/**
  * Auth & session wrapper backed by Supabase Auth and Phase 2 server RPCs.
  */
 export function createAuthService(client: SupabaseClient) {
   return {
-    async sendEmailOtp(email: string): Promise<AuthResult<null>> {
+    async sendEmailOtp(
+      email: string,
+      shouldCreateUser = false,
+    ): Promise<AuthResult<null>> {
       const parsed = emailSchema.safeParse(email);
       if (!parsed.success) {
         return {
@@ -127,7 +159,7 @@ export function createAuthService(client: SupabaseClient) {
       }
       const { error } = await client.auth.signInWithOtp({
         email: parsed.data,
-        options: { shouldCreateUser: true },
+        options: { shouldCreateUser },
       });
       if (error) {
         return { ok: false, error: { code: 'AUTH_ERROR', message: error.message } };

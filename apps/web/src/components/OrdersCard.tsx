@@ -15,6 +15,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { useAccountStatus } from '@/lib/useAccountStatus';
+import { useTheme } from '@/lib/ThemeProvider';
 import { Header } from './Header';
 
 export interface OrderItem {
@@ -50,7 +51,7 @@ export function OrdersCard({
   showHeader?: boolean;
   onOpenTradeRoom?: (orderId: string) => void;
 }) {
-  const [isDark, setIsDark] = useState(true);
+  const { isDark, toggleTheme } = useTheme();
   const [orders, setOrders] = useState<OrderItem[]>(INITIAL_ORDERS);
   const [selectedOrder, setSelectedOrder] = useState<OrderItem | null>(null);
   const [orderToCancel, setOrderToCancel] = useState<OrderItem | null>(null);
@@ -66,7 +67,8 @@ export function OrdersCard({
           // Normalize format
           const normalized = parsed.map((item: Record<string, unknown>) => ({
             id: String(item.id || ''),
-            type: (item.type || (item.side ? String(item.side).toUpperCase() : 'BUY')) as 'BUY' | 'SELL',
+            type: (item.type || (item.side ? String(item.side).toUpperCase() : 'BUY')) as
+              'BUY' | 'SELL',
             asset: (item.asset === 'USDC' ? 'USDC' : 'USDT') as 'USDT' | 'USDC',
             network: String(item.network || 'TRC20'),
             fiatAmount: Number(item.fiatAmount) || 0,
@@ -74,19 +76,23 @@ export function OrdersCard({
             status: (item.status as OrderItem['status']) || 'PAYMENT_PENDING',
             counterparty: String(item.counterparty || '@p2p_merchant'),
             paymentMethod: (item.paymentMethod as 'UPI' | 'IMPS') || 'UPI',
-            upiId:
-              item.upiId ? String(item.upiId) :
-              `${String(item.counterparty || 'merchant')
-                .replace('@', '')
-                .toLowerCase()
-                .replace(/[^a-z0-9_]/g, '')}@okhdfcbank`,
+            upiId: item.upiId
+              ? String(item.upiId)
+              : `${String(item.counterparty || 'merchant')
+                  .replace('@', '')
+                  .toLowerCase()
+                  .replace(/[^a-z0-9_]/g, '')}@okhdfcbank`,
             bankDetails: (item.bankDetails as OrderItem['bankDetails']) || {
               accountNumber: '50100492817281',
               ifsc: 'HDFC0000128',
               bankName: 'HDFC Bank',
-              accountHolder: String(item.counterparty || 'P2P MERCHANT').replace('@', '').toUpperCase(),
+              accountHolder: String(item.counterparty || 'P2P MERCHANT')
+                .replace('@', '')
+                .toUpperCase(),
             },
-            createdAt: item.createdAt ? new Date(String(item.createdAt)).toLocaleDateString() : 'Just now',
+            createdAt: item.createdAt
+              ? new Date(String(item.createdAt)).toLocaleDateString()
+              : 'Just now',
           }));
           setOrders(normalized);
         }
@@ -180,18 +186,10 @@ export function OrdersCard({
     setSelectedOrder(null);
   };
 
-  const toggleTheme = () => {
-    const nextDark = !isDark;
-    setIsDark(nextDark);
-    if (typeof document !== 'undefined') {
-      document.documentElement.classList.toggle('dark', nextDark);
-    }
-  };
-
   return (
     <div
       data-testid="orders-card-container"
-      className="w-full max-w-md mx-auto bg-[var(--surface-100)] rounded-2xl sm:rounded-3xl border border-[var(--card-border)] shadow-xl relative z-10 flex flex-col overflow-hidden transition-all duration-300"
+      className="w-full max-w-md mx-auto glass-card text-[var(--text-main)] relative z-10 flex flex-col overflow-hidden transition-all duration-300"
     >
       {showHeader && (
         <Header isDark={isDark} onToggleTheme={toggleTheme} showMenuIcon={showMenuIcon} />
@@ -212,16 +210,14 @@ export function OrdersCard({
         </div>
       )}
 
-      <div className="px-5 py-4 sm:px-7 border-b border-[var(--card-border)]/60 flex items-center justify-between">
+      <div className="px-5 py-4 sm:px-7 border-b border-[var(--card-border)] flex items-center justify-between">
         <div>
-          <h2 className="font-heading font-extrabold text-lg text-[var(--text-main)]">
-            P2P Orders
-          </h2>
-          <p className="text-xs text-[var(--surface-500)]">
-            Bank transfer & custodial crypto settlement
+          <h2 className="font-heading font-bold text-lg text-[var(--text-main)]">P2P Orders</h2>
+          <p className="text-xs text-[var(--text-muted)]">
+            Bank transfer &amp; custodial crypto settlement
           </p>
         </div>
-        <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+        <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[var(--accent-soft)] text-[var(--brand-text)] border border-[var(--accent-border)]">
           {
             orders.filter(
               (o) =>
@@ -237,8 +233,8 @@ export function OrdersCard({
       <div className="p-4 sm:p-6 flex-1 space-y-3 overflow-y-auto max-h-[460px] flex flex-col">
         {orders.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-3 my-auto">
-            <div className="w-12 h-12 rounded-2xl bg-[var(--surface-200)] flex items-center justify-center text-[var(--surface-500)]">
-              <Clock className="w-6 h-6 text-emerald-500" />
+            <div className="w-12 h-12 rounded-2xl bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--brand-text)]">
+              <Clock className="w-6 h-6" />
             </div>
             <div className="space-y-1">
               <h3 className="font-heading font-extrabold text-sm text-[var(--text-main)]">
@@ -252,7 +248,7 @@ export function OrdersCard({
             <button
               type="button"
               onClick={onNewTrade}
-              className="mt-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-heading font-extrabold text-xs shadow-md shadow-emerald-500/20 transition-all cursor-pointer"
+              className="mt-2 px-5 py-2.5 btn-primary-pill font-heading font-extrabold text-xs transition-all cursor-pointer"
             >
               Start New Trade
             </button>
@@ -265,7 +261,7 @@ export function OrdersCard({
               <div
                 key={ord.id}
                 onClick={() => setSelectedOrder(ord)}
-                className="p-3.5 rounded-2xl bg-[var(--surface-200)]/70 hover:bg-[var(--surface-200)] border border-[var(--card-border)] transition-all cursor-pointer space-y-2.5"
+                className="p-3.5 rounded-2xl bg-[var(--input-bg)] hover:bg-[var(--surface-200)] border border-[var(--card-border)] transition-all cursor-pointer space-y-2.5"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -287,7 +283,7 @@ export function OrdersCard({
                         <span>
                           {ord.type} {ord.asset}
                         </span>
-                        <span className="text-[10px] text-emerald-500 font-semibold px-1.5 py-0.2 bg-emerald-500/10 rounded">
+                        <span className="text-[10px] text-[var(--brand-text)] font-semibold px-1.5 py-0.5 bg-[var(--accent-soft)] border border-[var(--accent-border)] rounded">
                           {ord.network}
                         </span>
                       </div>
@@ -296,7 +292,7 @@ export function OrdersCard({
                   </div>
 
                   <div className="text-right">
-                    <div className="font-heading font-extrabold text-sm text-[var(--text-main)]">
+                    <div className="font-heading font-extrabold text-sm text-[var(--text-main)] tabular-nums">
                       ₹{ord.fiatAmount.toLocaleString('en-IN')}
                     </div>
                     <div className="text-[11px] font-medium text-[var(--surface-500)]">
@@ -321,7 +317,8 @@ export function OrdersCard({
                     )}
                     {ord.status === 'COMPLETED' && (
                       <span className="flex items-center gap-1 text-emerald-500 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full">
-                        <CheckCircle2 className="w-3 h-3" /> {ord.type === 'SELL' ? 'Released' : 'Completed'}
+                        <CheckCircle2 className="w-3 h-3" />{' '}
+                        {ord.type === 'SELL' ? 'Released' : 'Completed'}
                       </span>
                     )}
                     {ord.status === 'DISPUTED' && (
@@ -344,11 +341,11 @@ export function OrdersCard({
 
       {/* Selected Order Modal Detail */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-3xl bg-[var(--surface-100)] border border-[var(--card-border)] p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
+          <div className="w-full max-w-sm rounded-3xl glass-card p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--card-border)] pb-3">
               <div>
-                <span className="text-xs uppercase font-extrabold text-emerald-500">
+                <span className="text-xs uppercase font-extrabold text-[var(--brand-text)] tracking-wider">
                   {selectedOrder.type} Order
                 </span>
                 <h3 className="font-heading font-extrabold text-base text-[var(--text-main)]">
@@ -385,16 +382,12 @@ export function OrdersCard({
               </div>
               <div className="flex justify-between py-1">
                 <span className="text-[var(--surface-500)]">Status:</span>
-                <span className="font-bold text-emerald-500">
+                <span className="font-bold text-[var(--brand-text)]">
                   {selectedOrder.status === 'COMPLETED'
-                    ? (selectedOrder.type === 'SELL' ? 'Released' : 'Completed')
+                    ? selectedOrder.type === 'SELL'
+                      ? 'Released'
+                      : 'Completed'
                     : selectedOrder.status}
-                </span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-[var(--surface-500)]">Protection:</span>
-                <span className="font-bold text-[var(--text-main)]">
-                  RAMP-FLOW Double-Entry Custody
                 </span>
               </div>
             </div>
@@ -402,13 +395,13 @@ export function OrdersCard({
             {/* Payment Destination Details (For Buyer to pay Counterparty) */}
             {(selectedOrder.upiId || selectedOrder.bankDetails) &&
               selectedOrder.status === 'PAYMENT_PENDING' && (
-                <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 space-y-2">
-                  <span className="font-extrabold text-[10px] text-emerald-400 uppercase tracking-wider block">
+                <div className="p-3 rounded-2xl bg-[var(--accent-soft)] border border-[var(--accent-border)] space-y-2">
+                  <span className="font-extrabold text-[10px] text-[var(--brand-text)] uppercase tracking-wider block">
                     Payment Instructions (Pay Seller Directly)
                   </span>
 
                   {selectedOrder.upiId && (
-                    <div className="flex items-center justify-between bg-[var(--surface-100)] p-2 rounded-xl text-xs">
+                    <div className="flex items-center justify-between bg-[var(--input-bg)] p-2 rounded-xl text-xs">
                       <div>
                         <span className="text-[10px] text-[var(--surface-500)] block">
                           UPI ID / VPA
@@ -422,7 +415,7 @@ export function OrdersCard({
                         onClick={() => {
                           if (selectedOrder.upiId) copyToClipboard(selectedOrder.upiId);
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 font-bold text-[10px] uppercase hover:bg-emerald-500/30 transition-colors cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] text-[var(--brand-text)] border border-[var(--accent-border)] font-bold text-[10px] uppercase hover:bg-[#10B981]/25 transition-colors cursor-pointer"
                       >
                         {copiedText === selectedOrder.upiId ? 'Copied!' : 'Copy'}
                       </button>
@@ -448,7 +441,7 @@ export function OrdersCard({
                                 copyToClipboard(selectedOrder.bankDetails.accountNumber);
                               }
                             }}
-                            className="text-[9px] text-emerald-400 font-bold uppercase underline"
+                            className="text-[9px] text-[var(--brand-text)] font-bold uppercase underline"
                           >
                             Copy
                           </button>
@@ -473,9 +466,8 @@ export function OrdersCard({
                   onOpenTradeRoom(selectedOrder.id);
                   setSelectedOrder(null);
                 }}
-                className="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-600 hover:to-teal-600 text-white font-heading font-extrabold text-xs shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-98"
+                className="w-full py-3 btn-primary-pill font-heading font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-98"
               >
-                <Zap className="w-4 h-4 fill-white" />
                 <span>Open Live Trade Room & Chat →</span>
               </button>
             )}
@@ -489,7 +481,7 @@ export function OrdersCard({
                       updateOrderStatus(selectedOrder.id, 'ESCROW_LOCKED');
                       setSelectedOrder(null);
                     }}
-                    className="w-full py-3 rounded-xl font-heading font-extrabold text-white text-xs shadow-md bg-emerald-500 hover:bg-emerald-600 transition-all cursor-pointer"
+                    className="w-full py-3 btn-primary-pill font-heading font-extrabold text-xs transition-all cursor-pointer"
                   >
                     I Have Transferred INR (Lock Order)
                   </button>
@@ -498,7 +490,8 @@ export function OrdersCard({
                     <span className="font-extrabold block">Awaiting Buyer Payment</span>
                     <p className="text-[11px] text-[var(--surface-500)]">
                       Buyer {selectedOrder.counterparty} is transferring ₹
-                      {selectedOrder.fiatAmount.toLocaleString('en-IN')}. Do NOT release crypto until funds are credited in your account.
+                      {selectedOrder.fiatAmount.toLocaleString('en-IN')}. Do NOT release crypto
+                      until funds are credited in your account.
                     </p>
                   </div>
                 )}
@@ -545,10 +538,10 @@ export function OrdersCard({
                         updateOrderStatus(selectedOrder.id, 'COMPLETED');
                         setSelectedOrder(null);
                       }}
-                      className={`w-full py-3 rounded-xl font-heading font-extrabold text-white text-xs shadow-md transition-all ${
+                      className={`w-full py-3 rounded-full font-heading font-extrabold text-white text-xs shadow-md transition-all ${
                         isBlocked || isBanned
                           ? 'bg-gray-500/60 cursor-not-allowed opacity-60'
-                          : 'bg-emerald-500 hover:bg-emerald-600 cursor-pointer'
+                          : 'btn-primary-pill cursor-pointer'
                       }`}
                     >
                       {isBlocked
@@ -565,7 +558,10 @@ export function OrdersCard({
                             Cancellation Locked in Custody
                           </span>
                           <p className="text-[11px] text-[var(--surface-500)] leading-relaxed">
-                            Once an order is locked in custodial safety, sellers cannot cancel directly. If buyer payment was not received or you wish to cancel, raise a support request and an admin will review and cancel or resolve the order.
+                            Once an order is locked in custodial safety, sellers cannot cancel
+                            directly. If buyer payment was not received or you wish to cancel, raise
+                            a support request and an admin will review and cancel or resolve the
+                            order.
                           </p>
                         </div>
                       </div>
@@ -580,8 +576,7 @@ export function OrdersCard({
                             : 'border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 cursor-pointer'
                         }`}
                       >
-                        <Headphones className="w-3.5 h-3.5" />
-                        <span>Raise Support Request (Admin Resolution)</span>
+                        <span>Raise Dispute</span>
                       </button>
                     </div>
                   </>
@@ -590,7 +585,7 @@ export function OrdersCard({
                     <div className="p-3 rounded-2xl bg-teal-500/10 border border-teal-500/25 text-teal-400 text-xs text-center space-y-1">
                       <span className="font-extrabold block">Payment Marked as Paid</span>
                       <p className="text-[11px] text-[var(--surface-500)]">
-                        Awaiting seller {selectedOrder.counterparty} to verify your bank credit and release crypto.
+                        Awaiting seller Confirmation
                       </p>
                     </div>
 
@@ -604,8 +599,7 @@ export function OrdersCard({
                           : 'border-rose-500/40 text-rose-500 hover:bg-rose-500/10 cursor-pointer'
                       }`}
                     >
-                      <Headphones className="w-3.5 h-3.5" />
-                      <span>Seller Not Releasing? Raise Dispute (Admin Mediation)</span>
+                      <span>Seller Not Releasing? Raise Dispute</span>
                     </button>
                   </>
                 )}
@@ -619,15 +613,20 @@ export function OrdersCard({
                   <span>Support / Dispute Active</span>
                 </div>
                 <p className="text-[11px] text-[var(--surface-500)] leading-relaxed">
-                  An admin support specialist has been assigned to mediate this trade. Funds remain secure in multi-sig custody until resolution.
+                  An admin support specialist has been assigned to mediate this trade. Funds remain
+                  secure in multi-sig custody until resolution.
                 </p>
               </div>
             )}
 
             {selectedOrder.status === 'CANCELLED' && (
               <div className="p-3.5 rounded-2xl bg-[var(--surface-200)] border border-[var(--card-border)] text-center space-y-1">
-                <span className="text-xs font-bold text-[var(--surface-500)] block">Order Cancelled</span>
-                <p className="text-[11px] text-[var(--surface-500)]">This order was cancelled and closed.</p>
+                <span className="text-xs font-bold text-[var(--surface-500)] block">
+                  Order Cancelled
+                </span>
+                <p className="text-[11px] text-[var(--surface-500)]">
+                  This order was cancelled and closed.
+                </p>
               </div>
             )}
           </div>
@@ -636,8 +635,8 @@ export function OrdersCard({
 
       {/* Safety Cancellation Confirmation Modal */}
       {orderToCancel && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-sm rounded-3xl bg-[var(--surface-100)] border border-[var(--card-border)] p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="w-full max-w-sm rounded-3xl glass-card p-6 shadow-2xl space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-5 h-5" />
@@ -646,16 +645,15 @@ export function OrdersCard({
                 <h3 className="font-heading font-extrabold text-base text-[var(--text-main)]">
                   Cancel Order?
                 </h3>
-                <p className="text-[11px] text-[var(--surface-500)]">
-                  Order #{orderToCancel.id}
-                </p>
+                <p className="text-[11px] text-[var(--surface-500)]">Order #{orderToCancel.id}</p>
               </div>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-400 leading-relaxed space-y-1">
               <span className="font-extrabold block">Caution Before Cancelling:</span>
               <p className="text-[11px]">
-                If you have already sent money to the counterparty, <strong>DO NOT CANCEL</strong>. Once cancelled, this trade cannot be reversed and custodial release cannot proceed.
+                If you have already sent money to the counterparty, <strong>DO NOT CANCEL</strong>.
+                Once cancelled, this trade cannot be reversed and custodial release cannot proceed.
               </p>
             </div>
 
@@ -666,10 +664,14 @@ export function OrdersCard({
               <select
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
-                className="w-full p-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] focus:outline-none focus:border-rose-500"
+                className="w-full p-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] focus:outline-none focus:border-neutral-500"
               >
-                <option value="I do not want to trade anymore">I do not want to trade anymore</option>
-                <option value="I do not meet the merchant requirements">I do not meet the merchant requirements</option>
+                <option value="I do not want to trade anymore">
+                  I do not want to trade anymore
+                </option>
+                <option value="I do not meet the merchant requirements">
+                  I do not meet the merchant requirements
+                </option>
                 <option value="Issues with payment method">Issues with payment method</option>
                 <option value="Merchant is unresponsive">Merchant is unresponsive</option>
                 <option value="Other reason">Other reason</option>

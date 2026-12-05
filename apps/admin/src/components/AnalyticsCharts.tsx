@@ -92,23 +92,32 @@ export function AnalyticsCharts() {
         }}
       >
         <div
+          className="admin-stat-card admin-stat-card--light"
           style={{
             padding: '14px 16px',
             borderRadius: 12,
-            backgroundColor: 'rgba(15, 23, 42, 0.7)',
+            backgroundColor: 'rgba(30, 31, 30, 0.7)',
             border: '1px solid rgba(255, 255, 255, 0.07)',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: 11, color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <span
+              style={{
+                fontSize: 11,
+                color: '#B0B0B0',
+                fontWeight: 600,
+                textTransform: 'uppercase',
+                letterSpacing: '0.04em',
+              }}
+            >
               Period Volume
             </span>
             <span
               style={{
                 fontSize: 10,
-                color: '#34d399',
+                color: '#B9FF66',
                 fontWeight: 700,
-                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                backgroundColor: 'rgba(185, 255, 102, 0.1)',
                 padding: '2px 6px',
                 borderRadius: 4,
               }}
@@ -118,33 +127,42 @@ export function AnalyticsCharts() {
           </div>
           <div
             className="cl-tabular"
-            style={{ fontSize: 22, fontWeight: 800, marginTop: 4, color: '#f8fafc' }}
+            style={{ fontSize: 22, fontWeight: 800, marginTop: 4, color: '#FFFFFF' }}
           >
             ₹{totalVolumeCr} Cr
           </div>
-          <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+          <div style={{ fontSize: 11, color: '#B0B0B0', marginTop: 2 }}>
             Instant UPI & IMPS Rails
           </div>
         </div>
 
         <div
+          className="admin-stat-card"
           style={{
             padding: '14px 16px',
             borderRadius: 12,
-            backgroundColor: 'rgba(15, 23, 42, 0.7)',
+            backgroundColor: 'rgba(30, 31, 30, 0.7)',
             border: '1px solid rgba(255, 255, 255, 0.07)',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: 11, color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <span
+              style={{
+                fontSize: 11,
+                color: '#B0B0B0',
+                fontWeight: 600,
+                textTransform: 'uppercase',
+                letterSpacing: '0.04em',
+              }}
+            >
               Fees Collected
             </span>
             <span
               style={{
                 fontSize: 10,
-                color: '#38bdf8',
+                color: '#B9FF66',
                 fontWeight: 700,
-                backgroundColor: 'rgba(56, 189, 248, 0.1)',
+                backgroundColor: 'rgba(185, 255, 102, 0.1)',
                 padding: '2px 6px',
                 borderRadius: 4,
               }}
@@ -154,33 +172,40 @@ export function AnalyticsCharts() {
           </div>
           <div
             className="cl-tabular"
-            style={{ fontSize: 22, fontWeight: 800, marginTop: 4, color: '#f8fafc' }}
+            style={{ fontSize: 22, fontWeight: 800, marginTop: 4, color: '#FFFFFF' }}
           >
             ₹{totalFeesInr.toLocaleString('en-IN')}
           </div>
-          <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
-            Platform Revenue (INR)
-          </div>
+          <div style={{ fontSize: 11, color: '#B0B0B0', marginTop: 2 }}>Platform Revenue (INR)</div>
         </div>
 
         <div
+          className="admin-stat-card admin-stat-card--light"
           style={{
             padding: '14px 16px',
             borderRadius: 12,
-            backgroundColor: 'rgba(15, 23, 42, 0.7)',
+            backgroundColor: 'rgba(30, 31, 30, 0.7)',
             border: '1px solid rgba(255, 255, 255, 0.07)',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: 11, color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <span
+              style={{
+                fontSize: 11,
+                color: '#B0B0B0',
+                fontWeight: 600,
+                textTransform: 'uppercase',
+                letterSpacing: '0.04em',
+              }}
+            >
               Completed Orders
             </span>
             <span
               style={{
                 fontSize: 10,
-                color: '#34d399',
+                color: '#B9FF66',
                 fontWeight: 700,
-                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                backgroundColor: 'rgba(185, 255, 102, 0.1)',
                 padding: '2px 6px',
                 borderRadius: 4,
               }}
@@ -190,33 +215,42 @@ export function AnalyticsCharts() {
           </div>
           <div
             className="cl-tabular"
-            style={{ fontSize: 22, fontWeight: 800, marginTop: 4, color: '#f8fafc' }}
+            style={{ fontSize: 22, fontWeight: 800, marginTop: 4, color: '#FFFFFF' }}
           >
             {totalTxCount.toLocaleString()}
           </div>
-          <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+          <div style={{ fontSize: 11, color: '#B0B0B0', marginTop: 2 }}>
             Custodial trades completed
           </div>
         </div>
 
         <div
+          className="admin-stat-card"
           style={{
             padding: '14px 16px',
             borderRadius: 12,
-            backgroundColor: 'rgba(15, 23, 42, 0.7)',
+            backgroundColor: 'rgba(30, 31, 30, 0.7)',
             border: '1px solid rgba(255, 255, 255, 0.07)',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: 11, color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <span
+              style={{
+                fontSize: 11,
+                color: '#B0B0B0',
+                fontWeight: 600,
+                textTransform: 'uppercase',
+                letterSpacing: '0.04em',
+              }}
+            >
               Avg Release Speed
             </span>
             <span
               style={{
                 fontSize: 10,
-                color: '#34d399',
+                color: '#B9FF66',
                 fontWeight: 700,
-                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                backgroundColor: 'rgba(185, 255, 102, 0.1)',
                 padding: '2px 6px',
                 borderRadius: 4,
               }}
@@ -226,11 +260,11 @@ export function AnalyticsCharts() {
           </div>
           <div
             className="cl-tabular"
-            style={{ fontSize: 22, fontWeight: 800, marginTop: 4, color: '#f8fafc' }}
+            style={{ fontSize: 22, fontWeight: 800, marginTop: 4, color: '#FFFFFF' }}
           >
             38.4s
           </div>
-          <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+          <div style={{ fontSize: 11, color: '#B0B0B0', marginTop: 2 }}>
             Median settlement from payment
           </div>
         </div>
@@ -238,10 +272,11 @@ export function AnalyticsCharts() {
 
       {/* Minimalist Interactive Area Chart */}
       <div
+        className="admin-chart-card"
         style={{
           padding: 18,
           borderRadius: 14,
-          backgroundColor: 'rgba(15, 23, 42, 0.7)',
+          backgroundColor: 'rgba(30, 31, 30, 0.7)',
           border: '1px solid rgba(255, 255, 255, 0.07)',
         }}
       >
@@ -257,17 +292,15 @@ export function AnalyticsCharts() {
         >
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#f8fafc' }}>
-                {activeMetric === 'volume'
-                  ? 'Settlement Volume Trend'
-                  : 'Fee Revenue Trend'}
+              <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>
+                {activeMetric === 'volume' ? 'Settlement Volume Trend' : 'Fee Revenue Trend'}
               </h4>
               <span
                 style={{
                   fontSize: 10,
                   fontWeight: 700,
-                  backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                  color: '#34d399',
+                  backgroundColor: 'rgba(185, 255, 102, 0.1)',
+                  color: '#B9FF66',
                   padding: '2px 6px',
                   borderRadius: 4,
                 }}
@@ -275,7 +308,7 @@ export function AnalyticsCharts() {
                 LIVE
               </span>
             </div>
-            <p style={{ margin: '2px 0 0', fontSize: 11, color: '#94a3b8' }}>
+            <p style={{ margin: '2px 0 0', fontSize: 11, color: '#B0B0B0' }}>
               {activeMetric === 'volume'
                 ? 'Daily INR volume executed via direct peer-to-peer settlement'
                 : 'Protocol fee collection credited to treasury'}
@@ -300,8 +333,8 @@ export function AnalyticsCharts() {
                   padding: '3px 8px',
                   borderRadius: 4,
                   border: 'none',
-                  backgroundColor: activeMetric === 'volume' ? '#10b981' : 'transparent',
-                  color: activeMetric === 'volume' ? '#ffffff' : '#94a3b8',
+                  backgroundColor: activeMetric === 'volume' ? '#B9FF66' : 'transparent',
+                  color: activeMetric === 'volume' ? '#ffffff' : '#B0B0B0',
                   fontSize: 11,
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -316,8 +349,8 @@ export function AnalyticsCharts() {
                   padding: '3px 8px',
                   borderRadius: 4,
                   border: 'none',
-                  backgroundColor: activeMetric === 'fees' ? '#38bdf8' : 'transparent',
-                  color: activeMetric === 'fees' ? '#ffffff' : '#94a3b8',
+                  backgroundColor: activeMetric === 'fees' ? '#B9FF66' : 'transparent',
+                  color: activeMetric === 'fees' ? '#ffffff' : '#B0B0B0',
                   fontSize: 11,
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -347,7 +380,7 @@ export function AnalyticsCharts() {
                     borderRadius: 4,
                     border: 'none',
                     backgroundColor: range === r ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
-                    color: range === r ? '#f8fafc' : '#64748b',
+                    color: range === r ? '#FFFFFF' : '#B0B0B0',
                     fontSize: 11,
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -368,15 +401,15 @@ export function AnalyticsCharts() {
           >
             <defs>
               <linearGradient id="volumeGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#10b981" stopOpacity="0.3" />
-                <stop offset="70%" stopColor="#10b981" stopOpacity="0.05" />
-                <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
+                <stop offset="0%" stopColor="#B9FF66" stopOpacity="0.3" />
+                <stop offset="70%" stopColor="#B9FF66" stopOpacity="0.05" />
+                <stop offset="100%" stopColor="#B9FF66" stopOpacity="0.0" />
               </linearGradient>
 
               <linearGradient id="feesGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.3" />
-                <stop offset="70%" stopColor="#38bdf8" stopOpacity="0.05" />
-                <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.0" />
+                <stop offset="0%" stopColor="#B9FF66" stopOpacity="0.3" />
+                <stop offset="70%" stopColor="#B9FF66" stopOpacity="0.05" />
+                <stop offset="100%" stopColor="#B9FF66" stopOpacity="0.0" />
               </linearGradient>
             </defs>
 
@@ -400,7 +433,7 @@ export function AnalyticsCharts() {
                   <text
                     x={paddingX - 6}
                     y={y + 3}
-                    fill="#64748b"
+                    fill="#B0B0B0"
                     fontSize="9"
                     textAnchor="end"
                     fontFamily="inherit"
@@ -421,7 +454,7 @@ export function AnalyticsCharts() {
             <path
               d={pathD}
               fill="none"
-              stroke={activeMetric === 'volume' ? '#10b981' : '#38bdf8'}
+              stroke={activeMetric === 'volume' ? '#B9FF66' : '#B9FF66'}
               strokeWidth="2.2"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -442,14 +475,14 @@ export function AnalyticsCharts() {
                     cx={p.x}
                     cy={p.y}
                     r={isHovered ? 5 : 2.5}
-                    fill={activeMetric === 'volume' ? '#10b981' : '#38bdf8'}
-                    stroke="#0f172a"
+                    fill={activeMetric === 'volume' ? '#B9FF66' : '#B9FF66'}
+                    stroke="#1E1F1E"
                     strokeWidth="1.5"
                   />
                   <text
                     x={p.x}
                     y={height - 4}
-                    fill={isHovered ? '#f8fafc' : '#64748b'}
+                    fill={isHovered ? '#FFFFFF' : '#B0B0B0'}
                     fontSize="9"
                     textAnchor="middle"
                     fontWeight={isHovered ? '700' : '500'}
@@ -475,13 +508,13 @@ export function AnalyticsCharts() {
                   width="130"
                   height="38"
                   rx="6"
-                  fill="#162238"
+                  fill="#252625"
                   stroke="rgba(255, 255, 255, 0.12)"
                 />
-                <text x="0" y="-8" textAnchor="middle" fill="#94a3b8" fontSize="9" fontWeight="600">
+                <text x="0" y="-8" textAnchor="middle" fill="#B0B0B0" fontSize="9" fontWeight="600">
                   {hoveredPoint.data.date} · {hoveredPoint.data.txCount} Orders
                 </text>
-                <text x="0" y="8" textAnchor="middle" fill="#f8fafc" fontSize="11" fontWeight="700">
+                <text x="0" y="8" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="700">
                   {activeMetric === 'volume'
                     ? `₹${hoveredPoint.data.volumeInr.toFixed(1)} Lakhs`
                     : `₹${hoveredPoint.data.feesInr.toLocaleString('en-IN')}`}

@@ -6,7 +6,7 @@ export function SkeletonCard() {
   return (
     <div
       data-testid="skeleton-card"
-      className="w-full xs:max-w-md bg-[var(--surface-100)] xs:rounded-3xl border border-[var(--card-border)] shadow-2xl relative z-10 flex flex-col overflow-hidden min-h-[600px] p-5 sm:p-7 space-y-5 animate-pulse"
+      className="w-full xs:max-w-md glass-card xs:rounded-3xl shadow-2xl relative z-10 flex flex-col overflow-hidden min-h-[600px] p-5 sm:p-7 space-y-5 animate-pulse"
     >
       {/* Skeleton Header */}
       <div className="flex items-center justify-between pb-4 border-b border-[var(--card-border)]/60">
@@ -63,7 +63,7 @@ export function SkeletonCard() {
 
       {/* Action Button Skeleton */}
       <div className="pt-2">
-        <div className="w-full h-13 rounded-xl bg-gradient-to-r from-emerald-500/20 via-emerald-500/30 to-emerald-500/20" />
+        <div className="w-full h-13 rounded-full bg-[#10B981]/20" />
       </div>
     </div>
   );

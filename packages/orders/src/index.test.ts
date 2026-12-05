@@ -39,6 +39,93 @@ function makeAd(remainingQuantity = 100): MarketplaceAd {
 }
 
 describe('OrderEngine lifecycle & escrow invariants', () => {
+  it('creates only one order when the same intent is retried concurrently', async () => {
+    const ledger = await setupSeededSeller(100_00000000n);
+    const engine = new OrderEngine(ledger);
+    const ad = makeAd(100);
+    const input = {
+      ad,
+      takerUserId: 'buyer-1',
+      quantity: 10,
+      idempotencyKey: 'same-order-intent',
+    };
+
+    const orders = await Promise.all(Array.from({ length: 100 }, () => engine.createOrder(input)));
+
+    expect(new Set(orders.map((order) => order.id))).toHaveProperty('size', 1);
+    expect(ad.remainingQuantity).toBe(90);
+    expect(ledger.getBalance('seller-1', 'USDT').lockedMicros).toBe(10_00000000n);
+    expect(ledger.getJournalCount()).toBe(2);
+  });
+
+  it('rejects reusing an order key for a different request without changing state', async () => {
+    const ledger = await setupSeededSeller(100_00000000n);
+    const engine = new OrderEngine(ledger);
+    const ad = makeAd(100);
+
+    await engine.createOrder({
+      ad,
+      takerUserId: 'buyer-1',
+      quantity: 10,
+      idempotencyKey: 'reused-order-key',
+    });
+
+    await expect(
+      engine.createOrder({
+        ad,
+        takerUserId: 'buyer-1',
+        quantity: 20,
+        idempotencyKey: 'reused-order-key',
+      }),
+    ).rejects.toThrow('Idempotency key reused with a different order request');
+
+    expect(ad.remainingQuantity).toBe(90);
+    expect(ledger.getBalance('seller-1', 'USDT').lockedMicros).toBe(10_00000000n);
+    expect(ledger.getJournalCount()).toBe(2);
+  });
+
+  it('scopes matching order keys to each taker', async () => {
+    const ledger = await setupSeededSeller(100_00000000n);
+    const engine = new OrderEngine(ledger);
+    const ad = makeAd(100);
+
+    const first = await engine.createOrder({
+      ad,
+      takerUserId: 'buyer-1',
+      quantity: 10,
+      idempotencyKey: 'same-client-key',
+    });
+    const second = await engine.createOrder({
+      ad,
+      takerUserId: 'buyer-2',
+      quantity: 10,
+      idempotencyKey: 'same-client-key',
+    });
+
+    expect(second.id).not.toBe(first.id);
+    expect(ad.remainingQuantity).toBe(80);
+    expect(ledger.getBalance('seller-1', 'USDT').lockedMicros).toBe(20_00000000n);
+  });
+
+  it('rejects an empty order idempotency key before locking funds', async () => {
+    const ledger = await setupSeededSeller(100_00000000n);
+    const engine = new OrderEngine(ledger);
+    const ad = makeAd(100);
+
+    await expect(
+      engine.createOrder({
+        ad,
+        takerUserId: 'buyer-1',
+        quantity: 10,
+        idempotencyKey: '   ',
+      }),
+    ).rejects.toThrow('Idempotency key is required');
+
+    expect(ad.remainingQuantity).toBe(100);
+    expect(ledger.getBalance('seller-1', 'USDT').lockedMicros).toBe(0n);
+    expect(ledger.getJournalCount()).toBe(1);
+  });
+
   it('completes full P2P lifecycle: lock -> mark paid -> seller confirm -> settle + fee', async () => {
     const ledger = await setupSeededSeller(100_00000000n);
     const engine = new OrderEngine(ledger);
@@ -135,5 +222,70 @@ describe('OrderEngine lifecycle & escrow invariants', () => {
     expect(results.filter((r) => r.status === 'rejected')).toHaveLength(1);
     expect(ledger.getBalance('seller-1', 'USDT').lockedMicros).toBe(80_00000000n);
     expect(ledger.reconcile()).toEqual([]);
+  });
+
+  it('prevents concurrent orders from reserving more than an ad has available', async () => {
+    const ledger = await setupSeededSeller(200_00000000n);
+    const engine = new OrderEngine(ledger);
+    const ad = makeAd(100);
+
+    const results = await Promise.allSettled([
+      engine.createOrder({ ad, takerUserId: 'buyer-1', quantity: 80, idempotencyKey: 'ad-lock-1' }),
+      engine.createOrder({ ad, takerUserId: 'buyer-2', quantity: 80, idempotencyKey: 'ad-lock-2' }),
+    ]);
+
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    expect(ad.remainingQuantity).toBe(20);
+    expect(ledger.getBalance('seller-1', 'USDT').lockedMicros).toBe(80_00000000n);
+    expect(ledger.reconcile()).toEqual([]);
+  });
+
+  it('settles once when the same confirmation is retried concurrently', async () => {
+    const ledger = await setupSeededSeller(100_00000000n);
+    const engine = new OrderEngine(ledger);
+    const order = await engine.createOrder({
+      ad: makeAd(100),
+      takerUserId: 'buyer-1',
+      quantity: 50,
+      idempotencyKey: 'settlement-order',
+      buyerFeeBps: 50,
+      sellerFeeBps: 0,
+    });
+    engine.markPaymentMade({ orderId: order.id, actorUserId: 'buyer-1' });
+
+    const confirmations = await Promise.all(
+      Array.from({ length: 100 }, () =>
+        engine.confirmPaymentReceived({
+          orderId: order.id,
+          actorUserId: 'seller-1',
+          idempotencyKey: 'settlement-intent',
+        }),
+      ),
+    );
+
+    expect(confirmations.every((result) => result.id === order.id)).toBe(true);
+    expect(
+      engine.getOrderEvents(order.id).filter((event) => event.eventType === 'ORDER_COMPLETED'),
+    ).toHaveLength(1);
+    expect(engine.getNotifications('buyer-1')).toHaveLength(1);
+    expect(ledger.getBalance('buyer-1', 'USDT').availableMicros).toBe(49_75000000n);
+    expect(ledger.getJournalCount()).toBe(3);
+
+    await expect(
+      engine.confirmPaymentReceived({
+        orderId: order.id,
+        actorUserId: 'seller-1',
+        idempotencyKey: 'settlement-intent',
+      }),
+    ).resolves.toBe(order);
+
+    await expect(
+      engine.confirmPaymentReceived({
+        orderId: order.id,
+        actorUserId: 'seller-1',
+        idempotencyKey: 'different-settlement-intent',
+      }),
+    ).rejects.toThrow('Order has already been settled with a different idempotency key');
   });
 });

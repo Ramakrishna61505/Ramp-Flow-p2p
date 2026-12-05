@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "historyId": "2293b06c-ee60-4ed1-97a7-9a8736d8c119",
+  "currentRevision": "fa6b785a-4165-425c-b078-0987912f8c0a",
+  "pendingChanges": false,
+  "files": {
+    "assets/rampflow-icon.png": {
+      "hash": "e6dd7638b9dc76532ba08bf6355de39c029ea6d86baa739bd7947cb962210930",
+      "content": "C:\\Users\\shyam\\.cache\\hyperframes\\history\\2293b06c-ee60-4ed1-97a7-9a8736d8c119\\blobs\\e6\\e6dd7638b9dc76532ba08bf6355de39c029ea6d86baa739bd7947cb962210930"
+    },
+    "assets/sfx/impact/impactBell_heavy_000.ogg": {
+      "hash": "94b8bb5f2d43ab65e4bcc32b28562416e9bc2c51d9fd4be1e333660ee52f977f",
+      "content": "C:\\Users\\shyam\\.cache\\hyperframes\\history\\2293b06c-ee60-4ed1-97a7-9a8736d8c119\\blobs\\94\\94b8bb5f2d43ab65e4bcc32b28562416e9bc2c51d9fd4be1e333660ee52f977f"
+    },
+    "assets/sfx/impact/impactSoft_medium_001.ogg": {
+      "hash": "7642a4fd43e547afe4f7adfadb3dabb681c0ff512f52c1674bae30a726841faf",
+      "content": "C:\\Users\\shyam\\.cache\\hyperframes\\history\\2293b06c-ee60-4ed1-97a7-9a8736d8c119\\blobs\\76\\7642a4fd43e547afe4f7adfadb3dabb681c0ff512f52c1674bae30a726841faf"
+    },
+    "assets/sfx/interface/click_003.ogg": {
+      "hash": "2fa929138bc3a0f432696588f66eac94b8f6d463905ec8808c6461ce4b054292",
+      "content": "C:\\Users\\shyam\\.cache\\hyperframes\\history\\2293b06c-ee60-4ed1-97a7-9a8736d8c119\\blobs\\2f\\2fa929138bc3a0f432696588f66eac94b8f6d463905ec8808c6461ce4b054292"
+    },
+    "assets/sfx/interface/drop_001.ogg": {
+      "hash": "692ee3a6f1821402ca649ff735bee9591dc4846c8098fc7d6a90fd15fa57c1af",
+      "content": "C:\\Users\\shyam\\.cache\\hyperframes\\history\\2293b06c-ee60-4ed1-97a7-9a8736d8c119\\blobs\\69\\692ee3a6f1821402ca649ff735bee9591dc4846c8098fc7d6a90fd15fa57c1af"
+    },
+    "assets/sfx/interface/drop_002.ogg": {
+      "hash": "4ac4d1cef7e936965cbf795852ca2020300b9e2ba7daa59f2bf4f1f7bf416218",
+      "content": "C:\\Users\\shyam\\.cache\\hyperframes\\history\\2293b06c-ee60-4ed1-97a7-9a8736d8c119\\blobs\\4a\\4ac4d1cef7e936965cbf795852ca2020300b9e2ba7daa59f2bf4f1f7bf416218"
+    },
+    "index.html": {
+      "hash": "ef15bc5b0e60813aaef65145ec4282c567e11ce5f8a4006fae64311d3bff2f4d",
+      "content": "C:\\Users\\shyam\\.cache\\hyperframes\\history\\2293b06c-ee60-4ed1-97a7-9a8736d8c119\\blobs\\ef\\ef15bc5b0e60813aaef65145ec4282c567e11ce5f8a4006fae64311d3bff2f4d"
+    },
+    "assets/music/happy-beats-business-moves-vol-12-by-ende-dot-app.mp3": {
+      "hash": "5888d4bd2ba0119b87a94e502ae2cc401c08192945cc5e5c2f8e8a33aa47a0a1",
+      "content": "C:\\Users\\shyam\\.cache\\hyperframes\\history\\2293b06c-ee60-4ed1-97a7-9a8736d8c119\\blobs\\58\\5888d4bd2ba0119b87a94e502ae2cc401c08192945cc5e5c2f8e8a33aa47a0a1"
+    }
+  },
+  "revisions": {
+    "3bb9b523-2d76-4092-9eca-51da5a111e34": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1796230847512,
+      "endedAt": 1796230847515,
+      "files": {
+        "index.html": {
+          "before": "C:\\Users\\shyam\\.cache\\hyperframes\\history\\2293b06c-ee60-4ed1-97a7-9a8736d8c119\\blobs\\7b\\7bb3f70b37974cac8980ed61caab29933e6735aba491500fd9d9d6afee2b94a9",
+          "after": "C:\\Users\\shyam\\.cache\\hyperframes\\history\\2293b06c-ee60-4ed1-97a7-9a8736d8c119\\blobs\\37\\3774cd70fed1719f54fd8b26a595fc777c0d911c021868220cd89d59e6e789ba"
+        }
+      }
+    },
+    "fa6b785a-4165-425c-b078-0987912f8c0a": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1796230893291,
+      "endedAt": 1796230893293,
+      "files": {
+        "index.html": {
+          "before": "C:\\Users\\shyam\\.cache\\hyperframes\\history\\2293b06c-ee60-4ed1-97a7-9a8736d8c119\\blobs\\37\\3774cd70fed1719f54fd8b26a595fc777c0d911c021868220cd89d59e6e789ba",
+          "after": "C:\\Users\\shyam\\.cache\\hyperframes\\history\\2293b06c-ee60-4ed1-97a7-9a8736d8c119\\blobs\\ef\\ef15bc5b0e60813aaef65145ec4282c567e11ce5f8a4006fae64311d3bff2f4d"
+        }
+      }
+    }
+  },
+  "checks": {
+    "latest": {
+      "revision": "fa6b785a-4165-425c-b078-0987912f8c0a",
+      "id": "6af933bf-189e-4cd9-afcf-7d55ac311b26"
+    },
+    "revisions": {
+      "3bb9b523-2d76-4092-9eca-51da5a111e34": [
+        {
+          "id": "827f91bc-7618-41fa-acae-80a7813b5188",
+          "scope": "project",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": true,
+              "contrast": true,
+              "craft": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "tiktok",
+                "reels",
+                "shorts"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1796230855999,
+          "contentHash": "c87308fbdf1168d241e8f08ea267ba30fa1a3bb3f99e162f5ffb00c456adb95a",
+          "revision": "3bb9b523-2d76-4092-9eca-51da5a111e34",
+          "inputFingerprint": "43fc6aee9bc588e8234fbc5ba089f5c10f9a8eb127d0f85067fe0759969756c5",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "bc09f325-68c7-4559-b3f8-7deff2423b50"
+        }
+      ],
+      "fa6b785a-4165-425c-b078-0987912f8c0a": [
+        {
+          "id": "6af933bf-189e-4cd9-afcf-7d55ac311b26",
+          "scope": "project",
+          "report": "C:\\Users\\shyam\\Music\\rampflow\\rampflow_p2p\\brag-output\\composition\\.hyperframes\\artifacts\\checks\\6af933bf-189e-4cd9-afcf-7d55ac311b26.json",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": true,
+              "contrast": true,
+              "craft": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "tiktok",
+                "reels",
+                "shorts"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1796230901137,
+          "contentHash": "6ec3a1cc5fcf85f556ce67b9c22913331652a8b02434d62cb2eacccfb7d01b47",
+          "revision": "fa6b785a-4165-425c-b078-0987912f8c0a",
+          "inputFingerprint": "62b301558d25005a7d59ea83a81aa313800cb757f2e3bc83f1a11f9ab16b280d",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ]
+    },
+    "unversioned": [
+      {
+        "id": "b611e0a5-a430-41a3-bdc3-859be65a783f",
+        "scope": "project",
+        "report": "C:\\Users\\shyam\\Music\\rampflow\\rampflow_p2p\\brag-output\\composition\\.hyperframes\\artifacts\\checks\\b611e0a5-a430-41a3-bdc3-859be65a783f.json",
+        "metadata": {
+          "ok": false,
+          "browserSkipped": false,
+          "options": {
+            "samples": 9,
+            "atTransitions": false,
+            "maxIssues": 80,
+            "collapseStatic": true,
+            "tolerance": 2,
+            "timeout": 45000,
+            "cache": true,
+            "contrast": true,
+            "craft": true,
+            "strict": false,
+            "snapshots": false,
+            "safeZones": [
+              "tiktok",
+              "reels",
+              "shorts"
+            ],
+            "browserGpuMode": "auto",
+            "includeUnmounted": false
+          }
+        },
+        "createdAt": 1796230775546,
+        "contentHash": "c4f81ee5c04a574e3443741e9032b05dd1ba5ca71bf6a2326ccc9fdbcd8c0ff4",
+        "revision": null,
+        "inputFingerprint": "44866322e87037853134ee9a64f39ececdeb0eb339b0f1098cb355bbd73db35e",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      }
+    ]
+  },
+  "snapshots": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "bc09f325-68c7-4559-b3f8-7deff2423b50",
+      "completedAt": 1796230973528,
+      "output": "C:\\Users\\shyam\\Music\\rampflow\\rampflow_p2p\\brag-output\\brag.mp4",
+      "status": "completed",
+      "revision": "fa6b785a-4165-425c-b078-0987912f8c0a"
+    },
+    "retainedRevisions": [
+      "fa6b785a-4165-425c-b078-0987912f8c0a"
+    ]
+  },
+  "pendingArtifactCleanup": []
+}

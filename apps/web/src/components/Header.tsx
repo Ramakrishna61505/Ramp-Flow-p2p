@@ -4,10 +4,11 @@ import React from 'react';
 import { Sun, Moon } from 'lucide-react';
 import { RampFlowLogo } from './RampFlowLogo';
 import { AuthUser } from '@/lib/useAuth';
+import { useTheme } from '@/lib/ThemeProvider';
 
 interface HeaderProps {
-  isDark: boolean;
-  onToggleTheme: () => void;
+  isDark?: boolean;
+  onToggleTheme?: (e?: React.MouseEvent) => void;
   onMenuClick?: () => void;
   showMenuIcon?: boolean;
   user?: AuthUser | null;
@@ -19,15 +20,25 @@ interface HeaderProps {
 }
 
 export function Header({
-  isDark,
-  onToggleTheme,
+  isDark: propIsDark,
+  onToggleTheme: propOnToggleTheme,
   onMenuClick: _onMenuClick,
   showMenuIcon: _showMenuIcon = false,
   tradeMode,
   onTradeModeChange,
 }: HeaderProps) {
+  const { isDark: contextIsDark, toggleTheme: contextToggleTheme } = useTheme();
+  const isDark = propIsDark !== undefined ? propIsDark : contextIsDark;
+
+  const handleToggle = (e: React.MouseEvent) => {
+    if (propOnToggleTheme) {
+      propOnToggleTheme(e);
+    } else {
+      contextToggleTheme(e);
+    }
+  };
   return (
-    <header className="sticky top-0 z-20 flex items-center justify-between px-4 py-3 sm:px-7 sm:py-4 border-b border-[var(--card-border)] bg-[var(--surface-100)]/95 backdrop-blur-md transition-colors">
+    <header className="flex items-center justify-between px-4 py-3 sm:px-6 sm:py-3.5 border-b border-[var(--card-border)] bg-[var(--surface-100)] backdrop-blur-md transition-colors">
       {/* Left: Brand */}
       <div className="flex items-center gap-3">
         <RampFlowLogo size="sm" />
@@ -37,9 +48,7 @@ export function Header({
       <div className="flex items-center gap-2">
         {onTradeModeChange && (
           <div
-            className={`flex items-center p-0.5 rounded-xl bg-[var(--surface-200)] border text-xs font-bold transition-colors ${
-              tradeMode === 'buy' ? 'border-emerald-500/40' : 'border-rose-500/40'
-            }`}
+            className="flex items-center p-[3px] rounded-full bg-[var(--input-bg)] border border-[var(--input-border)] text-xs font-medium"
             role="group"
             aria-label="Trade Mode Selector"
           >
@@ -47,10 +56,10 @@ export function Header({
               type="button"
               onClick={() => onTradeModeChange('buy')}
               aria-pressed={tradeMode === 'buy'}
-              className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
+              className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
                 tradeMode === 'buy'
-                  ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/30 font-extrabold scale-[1.02]'
-                  : 'text-[var(--surface-500)] hover:text-emerald-500 font-semibold'
+                  ? 'bg-[#10B981] text-white font-semibold'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
             >
               Buy
@@ -59,10 +68,10 @@ export function Header({
               type="button"
               onClick={() => onTradeModeChange('sell')}
               aria-pressed={tradeMode === 'sell'}
-              className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
+              className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
                 tradeMode === 'sell'
-                  ? 'bg-rose-500 text-white shadow-md shadow-rose-500/30 font-extrabold scale-[1.02]'
-                  : 'text-[var(--surface-500)] hover:text-rose-500 font-semibold'
+                  ? 'bg-rose-500 text-white font-semibold'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
             >
               Sell
@@ -72,16 +81,13 @@ export function Header({
 
         <button
           type="button"
-          onClick={onToggleTheme}
-          className="p-2 rounded-lg text-[var(--surface-600)] hover:text-[var(--text-main)] hover:bg-[var(--surface-200)] transition-colors focus:outline-none"
-          aria-label="Toggle Theme"
-          title="Toggle Light/Dark Theme"
+          onClick={handleToggle}
+          className="w-8 h-8 rounded-full border border-[var(--input-border)] bg-[var(--surface-200)] text-[var(--text-muted)] hover:text-[var(--brand-text)] hover:border-[var(--card-border-hover)] flex items-center justify-center transition-colors cursor-pointer"
+          aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+          aria-pressed={isDark}
+          title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
         >
-          {isDark ? (
-            <Sun className="w-5 h-5 text-amber-400" />
-          ) : (
-            <Moon className="w-5 h-5 text-slate-700" />
-          )}
+          {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5" />}
         </button>
       </div>
     </header>

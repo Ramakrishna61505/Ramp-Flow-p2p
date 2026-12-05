@@ -24,17 +24,11 @@ import {
   FileText,
   X,
   Crown,
-  Bot,
 } from 'lucide-react';
 import { useAuth } from '@/lib/useAuth';
 
 export type MessageSenderRole =
-  | 'buyer'
-  | 'seller'
-  | 'system'
-  | 'support'
-  | 'support_admin'
-  | 'super_admin';
+  'buyer' | 'seller' | 'system' | 'support' | 'support_admin' | 'super_admin';
 
 export interface EvidenceFile {
   id: string;
@@ -138,17 +132,10 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
     setEvidenceFiles((prev) => prev.filter((item) => item.id !== id));
   };
 
-  // Live Chat State & Dual-Tab Channel
-  const [chatTab, setChatTab] = useState<'counterparty' | 'support'>('counterparty');
+  // Live Chat State
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState('');
   const chatBottomRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (order?.status === 'DISPUTED') {
-      setChatTab('support');
-    }
-  }, [order?.status]);
 
   // Load Order from localStorage
   useEffect(() => {
@@ -236,7 +223,10 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
           for (const d of Object.values(map)) {
             if (d && typeof d === 'object') {
               const item = d as any;
-              if (item.orderId === order.id || (order.dispute?.id && item.id === order.dispute.id)) {
+              if (
+                item.orderId === order.id ||
+                (order.dispute?.id && item.id === order.dispute.id)
+              ) {
                 return item;
               }
             }
@@ -409,7 +399,8 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
 
     // Real-time synchronization of chat history with Admin Dispute Workbench
     const activeDisputeId =
-      order?.dispute?.id || (order?.id === 'ORD-3600' ? 'DISP-2024-001' : order?.id ? `DISP-${order.id}` : null);
+      order?.dispute?.id ||
+      (order?.id === 'ORD-3600' ? 'DISP-2024-001' : order?.id ? `DISP-${order.id}` : null);
     if (activeDisputeId) {
       try {
         const stored = localStorage.getItem('crow_dev_disputes');
@@ -429,7 +420,7 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
     if (e) e.preventDefault();
     if (!inputMessage.trim()) return;
 
-    const isSupportDesk = chatTab === 'support';
+    const isSupportDesk = order?.status === 'DISPUTED';
     addChatMessage({
       sender: 'buyer',
       senderName: `@${user?.walletName || 'me'}`,
@@ -533,7 +524,8 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
   // Raise Dispute & inject Support Specialist into chat
   const handleOpenDispute = () => {
     if (!order) return;
-    const disputeId = order.dispute?.id || (order.id === 'ORD-3600' ? 'DISP-2024-001' : `DISP-${order.id}`);
+    const disputeId =
+      order.dispute?.id || (order.id === 'ORD-3600' ? 'DISP-2024-001' : `DISP-${order.id}`);
     const submittedUtr = disputeUtr.trim() || '428901847192';
 
     const evidenceSummary =
@@ -660,7 +652,7 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
 
   if (!order) {
     return (
-      <div className="w-full max-w-4xl mx-auto p-8 rounded-3xl bg-[var(--surface-100)] border border-[var(--card-border)] text-center space-y-4">
+      <div className="w-full max-w-4xl mx-auto p-8 rounded-3xl glass-card text-center space-y-4">
         <AlertCircle className="w-10 h-10 text-[var(--surface-500)] mx-auto" />
         <h3 className="font-heading font-extrabold text-lg text-[var(--text-main)]">
           Order Not Found
@@ -671,7 +663,7 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
         <button
           type="button"
           onClick={onBack}
-          className="px-4 py-2 rounded-xl bg-emerald-500 text-white font-bold text-xs cursor-pointer"
+          className="px-5 py-2.5 btn-primary-pill font-bold text-xs cursor-pointer"
         >
           ← Return to Orders
         </button>
@@ -708,10 +700,10 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
   return (
     <div
       data-testid="trade-room-container"
-      className="w-full max-w-5xl mx-auto bg-[var(--surface-100)] rounded-2xl sm:rounded-3xl border border-[var(--card-border)] shadow-xl relative z-10 flex flex-col overflow-hidden min-h-0 sm:min-h-[700px] transition-all duration-300"
+      className="w-full max-w-5xl mx-auto glass-card text-[var(--text-main)] rounded-2xl sm:rounded-3xl shadow-2xl relative z-10 flex flex-col overflow-hidden min-h-0 sm:min-h-[700px] transition-all duration-300"
     >
       {/* Order Room Header */}
-      <div className="px-3.5 py-3 sm:px-5 sm:py-4 border-b border-[var(--card-border)] bg-[var(--surface-100)] flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+      <div className="px-3.5 py-3 sm:px-5 sm:py-4 border-b border-[var(--card-border)] bg-[var(--surface-200)]/40 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -770,8 +762,12 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>
                 {order.disputeResolution
-                  ? (isBuyer ? 'Arbitration Resolved • Completed' : 'Arbitration Resolved • Released')
-                  : (isBuyer ? 'Completed' : 'Released')}
+                  ? isBuyer
+                    ? 'Arbitration Resolved • Completed'
+                    : 'Arbitration Resolved • Released'
+                  : isBuyer
+                    ? 'Completed'
+                    : 'Released'}
               </span>
             </div>
           )}
@@ -799,7 +795,7 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
           onClick={() => setActiveTab('details')}
           className={`flex-1 py-3 text-center transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
             activeTab === 'details'
-              ? 'bg-[var(--surface-100)] text-emerald-500 border-b-2 border-emerald-500 font-extrabold'
+              ? 'bg-[var(--surface-100)] text-[var(--brand-text)] border-b-2 border-[#10B981] font-extrabold'
               : 'text-[var(--surface-500)]'
           }`}
         >
@@ -810,12 +806,12 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
           onClick={() => setActiveTab('chat')}
           className={`flex-1 py-3 text-center transition-colors cursor-pointer flex items-center justify-center gap-1.5 relative ${
             activeTab === 'chat'
-              ? 'bg-[var(--surface-100)] text-emerald-500 border-b-2 border-emerald-500 font-extrabold'
+              ? 'bg-[var(--surface-100)] text-[var(--brand-text)] border-b-2 border-[#10B981] font-extrabold'
               : 'text-[var(--surface-500)]'
           }`}
         >
           <span>Live Chat & Support</span>
-          <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-mono">
+          <span className="px-1.5 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--brand-text)] text-[10px] font-mono">
             {messages.length}
           </span>
         </button>
@@ -830,21 +826,23 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
           }`}
         >
           {/* Amount Card */}
-          <div className="p-4 rounded-2xl bg-[var(--surface-200)] border border-[var(--card-border)] space-y-3">
+          <div className="p-4 rounded-2xl bg-[var(--input-bg)] border border-[var(--card-border)] space-y-3">
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-[var(--surface-500)]">
                 {isBuyer ? 'Total Fiat to Pay' : 'Total Fiat to Receive'}
               </span>
-              <span className="font-heading font-extrabold text-lg sm:text-2xl text-[var(--text-main)] flex items-baseline gap-0.5">
-                <span className="text-sm sm:text-lg text-emerald-400 font-bold">₹</span>
-                <span>{order.fiatAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+              <span className="font-heading font-extrabold text-lg sm:text-2xl text-[var(--text-main)] flex items-baseline gap-0.5 tabular-nums">
+                <span className="text-sm sm:text-lg text-[var(--brand-text)] font-bold">₹</span>
+                <span>
+                  {order.fiatAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                </span>
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--card-border)]/60 text-xs">
               <div>
                 <span className="text-[10px] text-[var(--surface-500)] block">Crypto Quantity</span>
-                <span className="font-bold text-emerald-400 text-sm">
+                <span className="font-bold text-[var(--brand-text)] text-sm tabular-nums">
                   {order.cryptoAmount} {order.asset}
                 </span>
               </div>
@@ -858,7 +856,7 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
           </div>
 
           {/* Payment Details Box */}
-          <div className="p-4 rounded-2xl bg-[var(--surface-200)] border border-[var(--card-border)] space-y-4">
+          <div className="p-4 rounded-2xl bg-[var(--input-bg)] border border-[var(--card-border)] space-y-4">
             <div className="text-xs">
               <span className="font-heading font-extrabold text-[var(--text-main)] text-sm block">
                 {isBuyer ? 'Seller Payment Details' : 'Your Receiving Payment Details'}
@@ -877,7 +875,7 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
                 onClick={() => setPaymentRail('UPI')}
                 className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                   paymentRail === 'UPI'
-                    ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/20 font-extrabold'
+                    ? 'bg-[#10B981] text-white shadow-sm font-extrabold'
                     : 'text-[var(--surface-500)] hover:text-[var(--text-main)]'
                 }`}
               >
@@ -901,20 +899,20 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
             {/* UPI RAIL PANEL */}
             {paymentRail === 'UPI' && (
               <div className="space-y-3">
-                <div className="p-3.5 rounded-xl bg-[var(--surface-100)] border border-emerald-500/30 shadow-xs space-y-3">
+                <div className="p-3.5 rounded-xl bg-[var(--surface-100)] border border-[var(--accent-border)] shadow-xs space-y-3">
                   <div className="flex items-center justify-between gap-2 py-0.5">
                     <div className="min-w-0 flex-1">
                       <span className="text-[10px] text-[var(--surface-500)] block font-bold uppercase tracking-wider">
                         UPI ID / VPA
                       </span>
-                      <span className="font-mono font-extrabold text-xs sm:text-sm text-emerald-400 break-all select-all">
+                      <span className="font-mono font-extrabold text-xs sm:text-sm text-[var(--brand-text)] break-all select-all">
                         {displayUpiId}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => copyText(displayUpiId, 'upi')}
-                      className="shrink-0 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer active:scale-95"
+                      className="shrink-0 px-2.5 py-1.5 rounded-lg bg-[var(--accent-soft)] hover:bg-[#10B981]/25 border border-[var(--accent-border)] text-[var(--brand-text)] text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer active:scale-95"
                       title="Copy UPI ID"
                     >
                       {copiedKey === 'upi' ? (
@@ -940,9 +938,7 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
 
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-[var(--surface-500)]">Accepted:</span>
-                    <span className="font-semibold text-[var(--text-main)]">
-                      All UPI apps
-                    </span>
+                    <span className="font-semibold text-[var(--text-main)]">All UPI apps</span>
                   </div>
 
                   {/* Compact QR Code Trigger Card */}
@@ -953,7 +949,7 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
                     <button
                       type="button"
                       onClick={() => setShowQrModal(true)}
-                      className="px-2.5 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-400 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95 shadow-xs"
+                      className="px-2.5 py-1.5 rounded-lg bg-[var(--accent-soft)] hover:bg-[#10B981]/25 border border-[var(--accent-border)] text-[var(--brand-text)] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95 shadow-xs"
                       title="Open UPI QR Code"
                     >
                       <QrCode className="w-3.5 h-3.5 shrink-0" />
@@ -1059,7 +1055,7 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
                     <button
                       type="button"
                       onClick={handleMarkPaymentTransferred}
-                      className="w-full min-h-[48px] py-3 px-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 active:scale-98 text-white font-heading font-extrabold text-xs sm:text-sm shadow-xl shadow-emerald-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all text-center leading-snug"
+                      className="w-full min-h-[48px] py-3 px-4 btn-primary-pill font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-all text-center leading-snug"
                     >
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
                       <span>Transferred, Notify Seller (I Have Paid)</span>
@@ -1087,8 +1083,9 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
                     <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-400 text-xs text-center space-y-1">
                       <span className="font-extrabold block">Awaiting Buyer Payment</span>
                       <p className="text-[11px] text-[var(--surface-500)]">
-                        Buyer {order.counterparty} is transferring ₹{order.fiatAmount.toLocaleString()} via{' '}
-                        {order.paymentMethod || 'UPI'}. Do NOT release crypto until funds are credited in your bank account.
+                        Buyer {order.counterparty} is transferring ₹
+                        {order.fiatAmount.toLocaleString()} via {order.paymentMethod || 'UPI'}. Do
+                        NOT release crypto until funds are credited in your bank account.
                       </p>
                     </div>
                     <div className="flex items-center justify-end pt-1">
@@ -1116,8 +1113,7 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
                         <span>Payment Marked as Paid</span>
                       </div>
                       <p className="text-[11px] text-[var(--surface-500)] leading-relaxed">
-                        You have notified seller {order.counterparty}. The seller is verifying the bank credit and will release your{' '}
-                        {order.cryptoAmount} {order.asset} shortly.
+                        You have notified seller
                       </p>
                     </div>
 
@@ -1138,8 +1134,8 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
                         Buyer Marked ₹{order.fiatAmount.toLocaleString()} as Paid
                       </span>
                       <p className="text-[11px] text-[var(--surface-500)]">
-                        Please check your bank app / UPI statement. Confirm that ₹{order.fiatAmount.toLocaleString()}{' '}
-                        is credited before releasing crypto.
+                        Please check your bank app / UPI statement. Confirm that ₹
+                        {order.fiatAmount.toLocaleString()} is credited before releasing crypto.
                       </p>
                     </div>
 
@@ -1147,7 +1143,7 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
                     <button
                       type="button"
                       onClick={() => setConfirmReleaseOpen(true)}
-                      className="w-full min-h-[48px] py-3 px-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 active:scale-98 text-white font-heading font-extrabold text-xs sm:text-sm shadow-xl shadow-emerald-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all text-center leading-snug"
+                      className="w-full min-h-[48px] py-3 px-4 btn-primary-pill font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-all text-center leading-snug"
                     >
                       <Lock className="w-4 h-4 shrink-0" />
                       <span>Payment Received, Release Crypto</span>
@@ -1175,8 +1171,12 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
                 <div>
                   <h4 className="font-heading font-extrabold text-base text-[var(--text-main)]">
                     {order.disputeResolution
-                      ? (isBuyer ? 'Dispute Resolved: Trade Completed!' : 'Dispute Resolved: Crypto Released!')
-                      : (isBuyer ? 'Trade Completed Successfully!' : 'Crypto Released Successfully!')}
+                      ? isBuyer
+                        ? 'Dispute Resolved: Trade Completed!'
+                        : 'Dispute Resolved: Crypto Released!'
+                      : isBuyer
+                        ? 'Trade Completed Successfully!'
+                        : 'Crypto Released Successfully!'}
                   </h4>
                   <p className="text-xs text-[var(--surface-500)] mt-0.5">
                     {isBuyer
@@ -1209,7 +1209,7 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
                   <button
                     type="button"
                     onClick={onNavigateToWallet}
-                    className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs cursor-pointer shadow-md shadow-emerald-500/25 transition-all"
+                    className="w-full sm:w-auto px-5 py-2.5 btn-primary-pill font-bold text-xs cursor-pointer transition-all"
                   >
                     View in Wallet →
                   </button>
@@ -1246,7 +1246,12 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
                 <div className="flex items-center justify-between">
                   <div className="font-bold text-xs text-amber-400 flex items-center gap-1.5">
                     <AlertTriangle className="w-4 h-4 text-amber-400" />
-                    <span>Dispute #{order.dispute?.id || (order.id === 'ORD-3600' ? 'DISP-2024-001' : `DISP-${order.id}`)} Under Review</span>
+                    <span>
+                      Dispute #
+                      {order.dispute?.id ||
+                        (order.id === 'ORD-3600' ? 'DISP-2024-001' : `DISP-${order.id}`)}{' '}
+                      Under Review
+                    </span>
                   </div>
                   <span className="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-mono text-[10px] font-bold">
                     AWAITING ADMIN DECISION
@@ -1267,7 +1272,9 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
                   </div>
                 </div>
                 <p className="text-[11px] text-[var(--surface-500)] leading-relaxed">
-                  Super Admin is verifying bank UTR and account statements in the arbitration court. Once a ruling is made, this Trade Room will update instantly and execute the custodial transfer.
+                  Super Admin is verifying bank UTR and account statements in the arbitration court.
+                  Once a ruling is made, this Trade Room will update instantly and execute the
+                  custodial transfer.
                 </p>
               </div>
             )}
@@ -1280,225 +1287,147 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
             activeTab === 'chat' ? 'flex' : 'hidden md:flex'
           }`}
         >
-          {/* Dual-Tab Chat Selector Header */}
-          <div className="border-b border-[var(--card-border)] bg-[var(--surface-100)] flex items-center justify-between p-2 gap-1.5">
-            <div className="grid grid-cols-2 gap-1.5 flex-1">
-              <button
-                type="button"
-                onClick={() => setChatTab('counterparty')}
-                className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  chatTab === 'counterparty'
-                    ? 'bg-[var(--surface-200)] text-[var(--text-main)] shadow-xs border border-[var(--card-border)]'
-                    : 'text-[var(--surface-500)] hover:text-[var(--text-main)] hover:bg-[var(--surface-200)]/40'
-                }`}
-              >
-                <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="truncate">{order.counterparty || 'Counterparty'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setChatTab('support')}
-                className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer relative ${
-                  chatTab === 'support'
-                    ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30 shadow-xs'
-                    : 'text-[var(--surface-500)] hover:text-sky-400 hover:bg-sky-500/10'
-                }`}
-              >
-                <Headphones className="w-3.5 h-3.5 text-sky-400" />
-                <span>Admin & Support</span>
-                {order.status === 'DISPUTED' && (
-                  <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping absolute top-1.5 right-1.5" />
-                )}
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setDisputeModalOpen(true)}
-              className="shrink-0 px-2.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-400 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
-              title="Raise dispute appeal"
-            >
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">Appeal</span>
-            </button>
-          </div>
-
-          {/* Official Support Desk Notice Sub-header when in Support Tab */}
-          {chatTab === 'support' && (
-            <div className="px-4 py-2 bg-gradient-to-r from-sky-500/10 via-blue-500/10 to-indigo-500/10 border-b border-sky-500/20 flex items-center justify-between text-[11px]">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
-                <span className="font-extrabold text-sky-400">Official Compliance & Mediation Desk</span>
-              </div>
-              <div className="flex items-center gap-1.5 text-[9.5px]">
-                <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono font-bold flex items-center gap-1">
-                  <Crown className="w-2.5 h-2.5" /> SUPER ADMIN
-                </span>
-                <span className="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-mono font-bold flex items-center gap-1">
-                  <Headphones className="w-2.5 h-2.5" /> SUPPORT
-                </span>
-              </div>
-            </div>
-          )}
-
           {/* Messages Stream */}
-          <div className="flex-1 p-4 overflow-y-auto space-y-3 min-h-[350px] max-h-[460px]">
-            {messages
-              .filter((m) => {
-                if (chatTab === 'counterparty') {
-                  return m.channel !== 'support';
-                }
+          <div className="flex-1 p-4 overflow-y-auto space-y-3 min-h-[350px] max-h-[520px]">
+            {messages.map((m) => {
+              if (m.sender === 'system') {
                 return (
-                  m.channel === 'support' ||
-                  m.sender === 'support' ||
-                  m.sender === 'support_admin' ||
-                  m.sender === 'super_admin' ||
-                  m.sender === 'system'
-                );
-              })
-              .map((m) => {
-                if (m.sender === 'system') {
-                  return (
-                    <div key={m.id} className="text-center my-2 space-y-1.5">
-                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--surface-200)] border border-[var(--card-border)] text-[10px] text-[var(--surface-500)] font-semibold max-w-sm">
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[8.5px] font-extrabold uppercase bg-slate-500/20 text-slate-300 border border-slate-500/40">
-                          <Bot className="w-2.5 h-2.5" /> PROTOCOL BOT
-                        </span>
-                        <span>{m.text}</span>
-                      </div>
-                      {m.evidenceList && m.evidenceList.length > 0 && (
-                        <div className="flex justify-center gap-2 pt-1 flex-wrap">
-                          {m.evidenceList.map((ev, i) => (
-                            <a
-                              key={i}
-                              href={ev.dataUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--surface-200)] border border-[var(--card-border)] hover:border-emerald-500/50 text-[10px] text-emerald-400 font-mono transition-colors shadow-xs"
-                            >
-                              <Paperclip className="w-3 h-3" />
-                              <span className="truncate max-w-[120px]">{ev.name}</span>
-                            </a>
-                          ))}
-                        </div>
-                      )}
+                  <div key={m.id} className="text-center my-2 space-y-1.5">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--surface-200)] border border-[var(--card-border)] text-[10px] text-[var(--surface-500)] font-semibold max-w-sm">
+                      <span>{m.text}</span>
                     </div>
-                  );
-                }
-
-                if (m.sender === 'super_admin') {
-                  return (
-                    <div
-                      key={m.id}
-                      className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 space-y-1.5 my-2 shadow-xs"
-                    >
-                      <div className="flex items-center justify-between text-[10px]">
-                        <div className="flex items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-rose-500/20 text-rose-300 border border-rose-500/40">
-                            <Crown className="w-2.5 h-2.5 text-rose-400" /> SUPER ADMIN
-                          </span>
-                          <span className="font-extrabold text-rose-400">{m.senderName}</span>
-                        </div>
-                        <span className="text-[var(--surface-500)] font-mono">{m.timestamp}</span>
+                    {m.evidenceList && m.evidenceList.length > 0 && (
+                      <div className="flex justify-center gap-2 pt-1 flex-wrap">
+                        {m.evidenceList.map((ev, i) => (
+                          <a
+                            key={i}
+                            href={ev.dataUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--surface-200)] border border-[var(--card-border)] hover:border-emerald-500/50 text-[10px] text-emerald-400 font-mono transition-colors shadow-xs"
+                          >
+                            <Paperclip className="w-3 h-3" />
+                            <span className="truncate max-w-[120px]">{ev.name}</span>
+                          </a>
+                        ))}
                       </div>
-                      <p className="text-xs text-[var(--text-main)] leading-relaxed">{m.text}</p>
-                    </div>
-                  );
-                }
-
-                if (m.sender === 'support' || m.sender === 'support_admin') {
-                  return (
-                    <div
-                      key={m.id}
-                      className="p-3 rounded-2xl bg-sky-500/10 border border-sky-500/30 space-y-1.5 my-2 shadow-xs"
-                    >
-                      <div className="flex items-center justify-between text-[10px]">
-                        <div className="flex items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-sky-500/20 text-sky-300 border border-sky-500/40">
-                            <Headphones className="w-2.5 h-2.5 text-sky-400" /> SUPPORT ADMIN
-                          </span>
-                          <span className="font-extrabold text-sky-400">{m.senderName}</span>
-                        </div>
-                        <span className="text-[var(--surface-500)] font-mono">{m.timestamp}</span>
-                      </div>
-                      <p className="text-xs text-[var(--text-main)] leading-relaxed">{m.text}</p>
-                    </div>
-                  );
-                }
-
-                const isMe = m.sender === 'buyer';
-
-                return (
-                  <div key={m.id} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
-                    <div
-                      className={`max-w-[85%] p-3 rounded-2xl text-xs space-y-1 ${
-                        isMe
-                          ? 'bg-emerald-500 text-white rounded-br-none shadow-md'
-                          : 'bg-[var(--surface-100)] border border-[var(--card-border)] text-[var(--text-main)] rounded-bl-none shadow-xs'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-3 text-[10px] opacity-90">
-                        <div className="flex items-center gap-1.5">
-                          {m.sender === 'seller' ? (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[8.5px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                              <Zap className="w-2.5 h-2.5" /> SELLER
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[8.5px] font-extrabold uppercase bg-emerald-600/40 text-emerald-100 border border-emerald-400/30">
-                              <ShieldCheck className="w-2.5 h-2.5" /> BUYER
-                            </span>
-                          )}
-                          <span className="font-bold">{m.senderName}</span>
-                        </div>
-                        <span className="font-mono text-[9px] opacity-75">{m.timestamp}</span>
-                      </div>
-                      <p className="leading-relaxed">{m.text}</p>
-
-                      {m.isProofAttachment && (
-                        <div className="mt-1.5 space-y-1">
-                          <div className="p-2 rounded-xl bg-black/20 flex items-center gap-2 text-[11px] font-mono">
-                            <Paperclip className="w-3.5 h-3.5" />
-                            <span>{m.attachmentName}</span>
-                          </div>
-                          {m.evidenceList && m.evidenceList.length > 0 && (
-                            <div className="flex gap-2 pt-1 flex-wrap">
-                              {m.evidenceList.map((ev, i) => (
-                                <a
-                                  key={i}
-                                  href={ev.dataUrl}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="block w-14 h-14 rounded-lg overflow-hidden border border-white/20 bg-black/40 hover:opacity-90 transition-opacity"
-                                >
-                                  {ev.dataUrl.startsWith('data:image/') ? (
-                                    <img
-                                      src={ev.dataUrl}
-                                      alt={ev.name}
-                                      className="w-full h-full object-cover"
-                                    />
-                                  ) : (
-                                    <div className="w-full h-full flex flex-col items-center justify-center p-1 text-[8px] font-mono text-center">
-                                      <FileText className="w-4 h-4 mb-0.5" />
-                                      <span className="truncate w-full">{ev.name}</span>
-                                    </div>
-                                  )}
-                                </a>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                    )}
                   </div>
                 );
-              })}
+              }
+
+              if (m.sender === 'super_admin') {
+                return (
+                  <div
+                    key={m.id}
+                    className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 space-y-1.5 my-2 shadow-xs"
+                  >
+                    <div className="flex items-center justify-between text-[10px]">
+                      <div className="flex items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-rose-500/20 text-rose-300 border border-rose-500/40">
+                          <Crown className="w-2.5 h-2.5 text-rose-400" /> SUPER ADMIN
+                        </span>
+                        <span className="font-extrabold text-rose-400">{m.senderName}</span>
+                      </div>
+                      <span className="text-[var(--surface-500)] font-mono">{m.timestamp}</span>
+                    </div>
+                    <p className="text-xs text-[var(--text-main)] leading-relaxed">{m.text}</p>
+                  </div>
+                );
+              }
+
+              if (m.sender === 'support' || m.sender === 'support_admin') {
+                return (
+                  <div
+                    key={m.id}
+                    className="p-3 rounded-2xl bg-sky-500/10 border border-sky-500/30 space-y-1.5 my-2 shadow-xs"
+                  >
+                    <div className="flex items-center justify-between text-[10px]">
+                      <div className="flex items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-sky-500/20 text-sky-300 border border-sky-500/40">
+                          <Headphones className="w-2.5 h-2.5 text-sky-400" /> SUPPORT ADMIN
+                        </span>
+                        <span className="font-extrabold text-sky-400">{m.senderName}</span>
+                      </div>
+                      <span className="text-[var(--surface-500)] font-mono">{m.timestamp}</span>
+                    </div>
+                    <p className="text-xs text-[var(--text-main)] leading-relaxed">{m.text}</p>
+                  </div>
+                );
+              }
+
+              const isMe = m.sender === 'buyer';
+
+              return (
+                <div key={m.id} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
+                  <div
+                    className={`max-w-[85%] p-3 rounded-2xl text-xs space-y-1 ${
+                      isMe
+                        ? 'bg-[#10B981] text-white rounded-br-none shadow-sm'
+                        : 'bg-[var(--surface-100)] border border-[var(--card-border)] text-[var(--text-main)] rounded-bl-none shadow-xs'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3 text-[10px] opacity-90">
+                      <div className="flex items-center gap-1.5">
+                        {m.sender === 'seller' ? (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[8.5px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                            <Zap className="w-2.5 h-2.5" /> SELLER
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[8.5px] font-extrabold uppercase bg-black/25 text-white border border-white/25">
+                            <ShieldCheck className="w-2.5 h-2.5" /> BUYER
+                          </span>
+                        )}
+                        <span className="font-bold">{m.senderName}</span>
+                      </div>
+                      <span className="font-mono text-[9px] opacity-75">{m.timestamp}</span>
+                    </div>
+                    <p className="leading-relaxed">{m.text}</p>
+
+                    {m.isProofAttachment && (
+                      <div className="mt-1.5 space-y-1">
+                        <div className="p-2 rounded-xl bg-black/20 flex items-center gap-2 text-[11px] font-mono">
+                          <Paperclip className="w-3.5 h-3.5" />
+                          <span>{m.attachmentName}</span>
+                        </div>
+                        {m.evidenceList && m.evidenceList.length > 0 && (
+                          <div className="flex gap-2 pt-1 flex-wrap">
+                            {m.evidenceList.map((ev, i) => (
+                              <a
+                                key={i}
+                                href={ev.dataUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="block w-14 h-14 rounded-lg overflow-hidden border border-white/20 bg-black/40 hover:opacity-90 transition-opacity"
+                              >
+                                {ev.dataUrl.startsWith('data:image/') ? (
+                                  <img
+                                    src={ev.dataUrl}
+                                    alt={ev.name}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <div className="w-full h-full flex flex-col items-center justify-center p-1 text-[8px] font-mono text-center">
+                                    <FileText className="w-4 h-4 mb-0.5" />
+                                    <span className="truncate w-full">{ev.name}</span>
+                                  </div>
+                                )}
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
             <div ref={chatBottomRef} />
           </div>
 
-          {/* Quick Reply Chips (Context-Aware based on Chat Tab) */}
+          {/* Quick Reply Chips */}
           <div className="px-3 py-1.5 border-t border-[var(--card-border)] bg-[var(--surface-100)] flex items-center gap-1.5 overflow-x-auto text-[10px]">
-            {(chatTab === 'support'
+            {(order.status === 'DISPUTED'
               ? [
                   'Payment transferred, seller unreleased',
                   'Uploading verified bank UTR receipt',
@@ -1528,31 +1457,31 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
           {/* Chat Input Bar */}
           <form
             onSubmit={handleSendMessage}
-            className="p-3 border-t border-[var(--card-border)] bg-[var(--surface-100)] flex items-center gap-2"
+            className="p-3 border-t border-[var(--card-border)] bg-[var(--input-bg)] flex items-center gap-2"
           >
             <button
               type="button"
               onClick={handleAttachProof}
               title="Upload payment slip / UTR proof"
-              className="p-2 rounded-xl text-[var(--surface-500)] hover:text-emerald-400 hover:bg-[var(--surface-200)] transition-colors cursor-pointer"
+              className="p-2 rounded-xl text-[var(--surface-500)] hover:text-[var(--brand-text)] hover:bg-[var(--surface-200)] transition-colors cursor-pointer"
             >
               <Paperclip className="w-4 h-4" />
             </button>
             <input
               type="text"
               placeholder={
-                chatTab === 'support'
+                order.status === 'DISPUTED'
                   ? 'Message Super Admin & Support Admin...'
                   : `Message ${order.counterparty}...`
               }
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
-              className="flex-1 px-3.5 py-2 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] placeholder:text-[var(--surface-500)] focus:outline-none focus:border-emerald-500"
+              className="flex-1 px-3.5 py-2 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] placeholder:text-[var(--surface-500)] focus:outline-none focus:border-[var(--accent-border)]"
             />
             <button
               type="submit"
               disabled={!inputMessage.trim()}
-              className="p-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-40 text-white shadow-md transition-all cursor-pointer"
+              className="p-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-40 text-white shadow-sm transition-all cursor-pointer"
             >
               <Send className="w-4 h-4" />
             </button>
@@ -1562,9 +1491,9 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
 
       {/* Seller Confirm Release Modal */}
       {confirmReleaseOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-sm rounded-3xl bg-[var(--surface-100)] border border-[var(--card-border)] p-6 shadow-2xl space-y-4">
-            <div className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="w-full max-w-sm rounded-3xl glass-card p-6 shadow-2xl space-y-4">
+            <div className="w-12 h-12 rounded-full bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--brand-text)] flex items-center justify-center mx-auto">
               <Lock className="w-6 h-6" />
             </div>
             <div className="text-center space-y-1">
@@ -1582,7 +1511,7 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
                 type="checkbox"
                 checked={hasVerifiedBank}
                 onChange={(e) => setHasVerifiedBank(e.target.checked)}
-                className="rounded accent-emerald-500 mt-0.5 cursor-pointer"
+                className="rounded accent-[#10B981] mt-0.5 cursor-pointer"
               />
               <span className="font-semibold text-[var(--text-main)] text-[11px]">
                 I have logged into my bank app and verified receipt of ₹
@@ -1602,7 +1531,7 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
                 type="button"
                 disabled={!hasVerifiedBank}
                 onClick={handleConfirmReleaseCrypto}
-                className="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white font-bold text-xs shadow-md cursor-pointer transition-all"
+                className="py-2.5 btn-primary-pill disabled:opacity-50 font-bold text-xs cursor-pointer transition-all"
               >
                 Release Crypto
               </button>
@@ -1613,8 +1542,8 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
 
       {/* Dispute / Appeal Modal */}
       {disputeModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-sm rounded-3xl bg-[var(--surface-100)] border border-[var(--card-border)] p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="w-full max-w-sm rounded-3xl glass-card p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--card-border)] pb-3">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5 text-rose-500" />
@@ -1643,7 +1572,7 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
               <select
                 value={disputeReason}
                 onChange={(e) => setDisputeReason(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] font-medium focus:outline-none focus:border-rose-500"
+                className="w-full px-3 py-2 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] font-medium focus:outline-none focus:border-neutral-500"
               >
                 <option value="Payment transferred but counterparty has not released">
                   Payment transferred but seller hasn't released
@@ -1667,7 +1596,7 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
                 placeholder="e.g. 419283921029"
                 value={disputeUtr}
                 onChange={(e) => setDisputeUtr(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] font-mono focus:outline-none focus:border-rose-500"
+                className="w-full px-3 py-2 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] font-mono focus:outline-none focus:border-neutral-500"
               />
             </div>
 
@@ -1744,7 +1673,9 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
                 )}
               </div>
               <p className="text-[9.5px] text-[var(--surface-400)] leading-tight">
-                Uploaded to secure <span className="font-mono text-emerald-400">dispute-evidence</span> bucket. Admin mediators will cross-verify with bank UTR.
+                Uploaded to secure{' '}
+                <span className="font-mono text-[var(--brand-text)]">dispute-evidence</span> bucket.
+                Admin mediators will cross-verify with bank UTR.
               </p>
             </div>
 
@@ -1770,8 +1701,8 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
 
       {/* Safety Cancellation Confirmation Modal */}
       {cancelModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-sm rounded-3xl bg-[var(--surface-100)] border border-[var(--card-border)] p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="w-full max-w-sm rounded-3xl glass-card p-6 shadow-2xl space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-5 h-5" />
@@ -1780,16 +1711,16 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
                 <h4 className="font-heading font-extrabold text-base text-[var(--text-main)]">
                   Cancel Order?
                 </h4>
-                <p className="text-[11px] text-[var(--surface-500)]">
-                  Order #{order.id}
-                </p>
+                <p className="text-[11px] text-[var(--surface-500)]">Order #{order.id}</p>
               </div>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-400 leading-relaxed space-y-1">
               <span className="font-extrabold block">Caution Before Cancelling:</span>
               <p className="text-[11px]">
-                If you have already paid or transferred INR to the seller, <strong>DO NOT CANCEL</strong>. Once cancelled, this trade cannot be resumed and custodial release is cancelled.
+                If you have already paid or transferred INR to the seller,{' '}
+                <strong>DO NOT CANCEL</strong>. Once cancelled, this trade cannot be resumed and
+                custodial release is cancelled.
               </p>
             </div>
 
@@ -1800,10 +1731,14 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
               <select
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
-                className="w-full p-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] focus:outline-none focus:border-rose-500"
+                className="w-full p-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] focus:outline-none focus:border-neutral-500"
               >
-                <option value="I do not want to trade anymore">I do not want to trade anymore</option>
-                <option value="I do not meet the merchant requirements">I do not meet the merchant requirements</option>
+                <option value="I do not want to trade anymore">
+                  I do not want to trade anymore
+                </option>
+                <option value="I do not meet the merchant requirements">
+                  I do not meet the merchant requirements
+                </option>
                 <option value="Issues with payment method">Issues with payment method</option>
                 <option value="Merchant is unresponsive">Merchant is unresponsive</option>
                 <option value="Other reason">Other reason</option>
@@ -1840,11 +1775,11 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
       )}
       {/* Centered QR Code Dialog Modal */}
       {showQrModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-xs rounded-3xl bg-[var(--surface-100)] border border-[var(--card-border)] p-5 shadow-2xl space-y-3.5 text-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="w-full max-w-xs rounded-3xl glass-card p-5 shadow-2xl space-y-3.5 text-center">
             <div className="flex items-center justify-between border-b border-[var(--card-border)] pb-2.5">
               <span className="font-heading font-extrabold text-xs text-[var(--text-main)] flex items-center gap-1.5">
-                <QrCode className="w-4 h-4 text-emerald-400" />
+                <QrCode className="w-4 h-4 text-[var(--brand-text)]" />
                 <span>Scan to Pay via UPI</span>
               </span>
               <button
@@ -1865,15 +1800,18 @@ export function TradeRoom({ orderId, onBack, onNavigateToWallet }: TradeRoomProp
               </svg>
             </div>
             <div>
-              <p className="text-xs font-mono font-bold text-emerald-400 select-all">{displayUpiId}</p>
-              <p className="text-[11px] text-[var(--surface-500)] mt-0.5">
-                Scan with any UPI app to pay ₹{order.fiatAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              <p className="text-xs font-mono font-bold text-[var(--brand-text)] select-all">
+                {displayUpiId}
+              </p>
+              <p className="text-[11px] text-[var(--surface-500)] mt-0.5 tabular-nums">
+                Scan with any UPI app to pay ₹
+                {order.fiatAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
               </p>
             </div>
             <button
               type="button"
               onClick={() => copyText(displayUpiId, 'upi-modal')}
-              className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="w-full py-2.5 btn-primary-pill font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <Copy className="w-3.5 h-3.5" />
               <span>{copiedKey === 'upi-modal' ? 'Copied UPI ID' : 'Copy UPI ID'}</span>

@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+  <title>RAMP-FLOW — Launch Video</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background-color: #191a19;
+      color: #ffffff;
+      font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: 'tnum' 1;
+    }
+
+    #root {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      background-color: #191a19;
+      overflow: hidden;
+    }
+
+    .grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(243, 243, 243, 0.08) 1.5px, transparent 1.5px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    .ambient-halo {
+      position: absolute;
+      width: 1100px;
+      height: 1100px;
+      left: 50%;
+      top: 50%;
+      margin-left: -550px;
+      margin-top: -550px;
+      border-radius: 9999px;
+      background: radial-gradient(
+        circle,
+        rgba(185, 255, 102, 0.14) 0%,
+        rgba(16, 185, 129, 0.06) 42%,
+        rgba(25, 26, 25, 0) 72%
+      );
+      pointer-events: none;
+    }
+
+    .clip {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Scene 1: Hook */
+    .trust-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 32px;
+      border-radius: 9999px;
+      background-color: #252625;
+      border: 1px solid rgba(243, 243, 243, 0.18);
+      color: #b9ff66;
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      margin-bottom: 44px;
+    }
+
+    .hook-title {
+      font-size: 112px;
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      text-align: center;
+      color: #ffffff;
+    }
+
+    .hook-accent {
+      font-size: 118px;
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      text-align: center;
+      color: #b9ff66;
+      margin-top: 8px;
+    }
+
+    .hook-sub {
+      margin-top: 36px;
+      font-size: 32px;
+      font-weight: 400;
+      color: #b0b0b0;
+      text-align: center;
+      max-width: 960px;
+      line-height: 1.5;
+    }
+
+    /* Scene 2: WidgetCard */
+    .scene2-layout {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 96px;
+      width: 1560px;
+    }
+
+    .scene2-copy {
+      width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .eyebrow {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #b9ff66;
+    }
+
+    .side-heading {
+      font-size: 64px;
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+    }
+
+    .side-body {
+      font-size: 28px;
+      line-height: 1.5;
+      color: #b0b0b0;
+    }
+
+    .widget-card {
+      position: relative;
+      width: 580px;
+      background-color: #1e1f1e;
+      border: 1px solid rgba(243, 243, 243, 0.18);
+      border-radius: 36px;
+      padding: 36px;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.55);
+    }
+
+    .widget-tabs {
+      display: flex;
+      padding: 6px;
+      border-radius: 9999px;
+      background-color: #252625;
+      border: 1px solid rgba(243, 243, 243, 0.12);
+      margin-bottom: 28px;
+    }
+
+    .widget-tab {
+      flex: 1;
+      text-align: center;
+      padding: 14px 0;
+      border-radius: 9999px;
+      font-size: 20px;
+      font-weight: 600;
+      color: #b0b0b0;
+    }
+
+    .widget-tab.active {
+      background-color: #b9ff66;
+      color: #191a19;
+      font-weight: 700;
+    }
+
+    .input-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 18px;
+      font-weight: 600;
+      color: #b0b0b0;
+      margin-bottom: 10px;
+    }
+
+    .input-label-accent {
+      color: #b9ff66;
+    }
+
+    .input-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: #252625;
+      border: 1px solid rgba(243, 243, 243, 0.14);
+      border-radius: 24px;
+      padding: 22px 24px;
+      margin-bottom: 18px;
+    }
+
+    .input-value {
+      font-size: 46px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .currency-pill {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 20px;
+      border-radius: 9999px;
+      background-color: #191a19;
+      border: 1px solid rgba(243, 243, 243, 0.16);
+      font-size: 22px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .preset-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .preset-chip {
+      padding: 9px 18px;
+      border-radius: 9999px;
+      background-color: #252625;
+      border: 1px solid rgba(243, 243, 243, 0.12);
+      font-size: 18px;
+      font-weight: 600;
+      color: #b0b0b0;
+    }
+
+    .preset-chip.selected {
+      color: #191a19;
+      background-color: #b9ff66;
+      border-color: #b9ff66;
+    }
+
+    .rate-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 18px;
+      color: #b0b0b0;
+      margin-bottom: 24px;
+    }
+
+    .fast-badge {
+      padding: 6px 14px;
+      border-radius: 9999px;
+      background-color: #252625;
+      border: 1px solid rgba(185, 255, 102, 0.35);
+      color: #b9ff66;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .cta-button {
+      width: 100%;
+      padding: 22px 28px;
+      border-radius: 9999px;
+      background-color: #b9ff66;
+      color: #191a19;
+      font-size: 24px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .match-toast {
+      margin-top: 16px;
+      padding: 16px 20px;
+      border-radius: 20px;
+      background-color: #252625;
+      border: 1px solid rgba(185, 255, 102, 0.4);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 18px;
+      color: #ffffff;
+    }
+
+    .sim-cursor {
+      position: absolute;
+      width: 36px;
+      height: 36px;
+      left: 420px;
+      top: 560px;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    /* Scene 3: Custody Lock & Settlement */
+    .escrow-card {
+      width: 980px;
+      background-color: #1e1f1e;
+      border: 1px solid rgba(243, 243, 243, 0.18);
+      border-radius: 36px;
+      padding: 48px;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.55);
+    }
+
+    .escrow-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 28px;
+      border-bottom: 1px solid rgba(243, 243, 243, 0.14);
+      margin-bottom: 32px;
+    }
+
+    .escrow-title {
+      font-size: 34px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .escrow-id {
+      font-size: 20px;
+      color: #b0b0b0;
+      margin-top: 4px;
+    }
+
+    .escrow-amount {
+      text-align: right;
+    }
+
+    .escrow-crypto {
+      font-size: 38px;
+      font-weight: 700;
+      color: #b9ff66;
+    }
+
+    .escrow-fiat {
+      font-size: 22px;
+      color: #b0b0b0;
+      margin-top: 4px;
+    }
+
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .step-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 28px;
+      border-radius: 24px;
+      background-color: #252625;
+      border: 1px solid rgba(243, 243, 243, 0.14);
+    }
+
+    .step-left {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .step-badge {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      background-color: #b9ff66;
+      color: #191a19;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .step-name {
+      font-size: 30px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .step-desc {
+      font-size: 28px;
+      color: #b0b0b0;
+      margin-top: 4px;
+    }
+
+    .step-status {
+      padding: 8px 18px;
+      border-radius: 9999px;
+      background-color: #191a19;
+      border: 1px solid rgba(185, 255, 102, 0.45);
+      color: #b9ff66;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    /* Scene 4: Metrics & Outro */
+    .metrics-grid {
+      display: flex;
+      gap: 36px;
+      width: 1440px;
+      justify-content: center;
+    }
+
+    .metric-card {
+      flex: 1;
+      background-color: #1e1f1e;
+      border: 1px solid rgba(243, 243, 243, 0.18);
+      border-radius: 32px;
+      padding: 52px 40px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .metric-val {
+      font-size: 84px;
+      font-weight: 700;
+      color: #b9ff66;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+
+    .metric-label {
+      margin-top: 18px;
+      font-size: 30px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .metric-sub {
+      margin-top: 8px;
+      font-size: 28px;
+      color: #b0b0b0;
+    }
+
+    .outro-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 32px;
+      text-align: center;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .brand-icon {
+      width: 112px;
+      height: 112px;
+      object-fit: contain;
+    }
+
+    .brand-wordmark {
+      font-size: 96px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+      line-height: 1;
+    }
+
+    .brand-wordmark span {
+      color: #b9ff66;
+    }
+
+    .outro-tagline {
+      font-size: 36px;
+      font-weight: 500;
+      color: #b0b0b0;
+      letter-spacing: -0.01em;
+    }
+
+    .outro-rail {
+      padding: 14px 32px;
+      border-radius: 9999px;
+      background-color: #252625;
+      border: 1px solid rgba(243, 243, 243, 0.16);
+      color: #b9ff66;
+      font-size: 28px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="root" data-width="1920" data-height="1080">
+    <div class="grid-bg"></div>
+    <div id="ambient-halo" class="ambient-halo"></div>
+
+    <!-- Audio Layer -->
+    <audio
+      id="bg-music"
+      data-start="0"
+      data-duration="21"
+      data-track-index="10"
+      data-volume="0.28"
+      data-fade-in="0.4"
+      data-fade-out="1.5"
+      src="assets/music/happy-beats-business-moves-vol-12-by-ende-dot-app.mp3"
+    ></audio>
+    <audio
+      id="sfx-hook-drop"
+      data-start="0.95"
+      data-duration="0.11"
+      data-track-index="11"
+      data-volume="0.65"
+      src="assets/sfx/interface/drop_001.ogg"
+    ></audio>
+    <audio
+      id="sfx-chip-click"
+      data-start="5.2"
+      data-duration="0.01"
+      data-track-index="12"
+      data-volume="0.6"
+      src="assets/sfx/interface/click_003.ogg"
+    ></audio>
+    <audio
+      id="sfx-cta-click"
+      data-start="7.2"
+      data-duration="0.01"
+      data-track-index="13"
+      data-volume="0.7"
+      src="assets/sfx/interface/click_003.ogg"
+    ></audio>
+    <audio
+      id="sfx-escrow-reveal"
+      data-start="8.7"
+      data-duration="0.19"
+      data-track-index="14"
+      data-volume="0.7"
+      src="assets/sfx/impact/impactSoft_medium_001.ogg"
+    ></audio>
+    <audio
+      id="sfx-upi-verified"
+      data-start="10.1"
+      data-duration="0.19"
+      data-track-index="15"
+      data-volume="0.6"
+      src="assets/sfx/interface/drop_002.ogg"
+    ></audio>
+    <audio
+      id="sfx-metric-1"
+      data-start="13.1"
+      data-duration="0.11"
+      data-track-index="16"
+      data-volume="0.55"
+      src="assets/sfx/interface/drop_001.ogg"
+    ></audio>
+    <audio
+      id="sfx-metric-2"
+      data-start="14.2"
+      data-duration="0.11"
+      data-track-index="17"
+      data-volume="0.55"
+      src="assets/sfx/interface/drop_001.ogg"
+    ></audio>
+    <audio
+      id="sfx-metric-3"
+      data-start="15.3"
+      data-duration="0.11"
+      data-track-index="18"
+      data-volume="0.55"
+      src="assets/sfx/interface/drop_001.ogg"
+    ></audio>
+    <audio
+      id="sfx-outro-bell"
+      data-start="17.45"
+      data-duration="1.5"
+      data-track-index="19"
+      data-volume="0.65"
+      src="assets/sfx/impact/impactBell_heavy_000.ogg"
+    ></audio>
+
+    <!-- SCENE 1: HOOK (0.00s - 3.50s) -->
+    <div id="scene-1" class="clip" data-start="0" data-duration="3.5">
+      <div id="s1-pill" class="trust-pill">
+        <span>0.25% Flat Platform Fee • Instant UPI &amp; IMPS Settlement</span>
+      </div>
+      <h1 id="s1-line1" class="hook-title">USDT &amp; USDC in India.</h1>
+      <div id="s1-line2" class="hook-accent">Zero Slippage.</div>
+      <p id="s1-sub" class="hook-sub">
+        Direct UPI &amp; IMPS with automated double-entry custody.
+      </p>
+    </div>
+
+    <!-- SCENE 2: LIVE QUOTE & MATCH (3.50s - 8.74s) -->
+    <div id="scene-2" class="clip" data-start="3.5" data-duration="5.24">
+      <div class="scene2-layout">
+        <div id="s2-copy" class="scene2-copy">
+          <div class="eyebrow">Instant Quote Engine</div>
+          <div class="side-heading">Real-time INR to USDT.</div>
+          <div class="side-body">
+            Pick an amount, lock your rate on Tron or Polygon, and match with verified merchants in seconds.
+          </div>
+        </div>
+
+        <div id="s2-widget" class="widget-card" data-layout-ignore>
+          <div class="widget-tabs">
+            <div class="widget-tab">Express Trade</div>
+            <div class="widget-tab active">P2P Market</div>
+          </div>
+
+          <div class="input-label-row">
+            <span>You Pay</span>
+            <span class="input-label-accent">Instant UPI / IMPS</span>
+          </div>
+          <div class="input-box">
+            <div class="input-value mono">10,000</div>
+            <div class="currency-pill">
+              <svg width="24" height="24" viewBox="0 0 640 480" aria-hidden="true">
+                <path fill="#FF9933" d="M0 0h640v160H0z" />
+                <path fill="#FFFFFF" d="M0 160h640v160H0z" />
+                <path fill="#138808" d="M0 320h640v160H0z" />
+              </svg>
+              <span>INR</span>
+            </div>
+          </div>
+
+          <div class="preset-row">
+            <div class="preset-chip mono">+₹5k</div>
+            <div id="s2-chip-10k" class="preset-chip mono">+₹10k</div>
+            <div class="preset-chip mono">+₹25k</div>
+            <div class="preset-chip mono">+₹50k</div>
+          </div>
+
+          <div class="input-label-row">
+            <span>You Receive</span>
+            <span class="input-label-accent">Chain: TRC20</span>
+          </div>
+          <div class="input-box">
+            <div class="input-value mono">107.89</div>
+            <div class="currency-pill">
+              <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
+                <circle cx="16" cy="16" r="16" fill="#10B981" />
+                <text x="16" y="21" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="700">₮</text>
+              </svg>
+              <span>USDT</span>
+            </div>
+          </div>
+
+          <div class="rate-row">
+            <span class="mono">1 USDT ≈ ₹91.49</span>
+            <span class="fast-badge">Fast Network</span>
+          </div>
+
+          <div id="s2-cta" class="cta-button">
+            <span>View Available Ads →</span>
+          </div>
+
+          <div id="s2-match" class="match-toast">
+            <span>Matched: <strong>@merchant_desk</strong> (99.8%)</span>
+            <span class="mono input-label-accent">₹91.49 / USDT</span>
+          </div>
+
+          <!-- Simulated Cursor -->
+          <svg id="s2-cursor" class="sim-cursor" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M4 2L20 11L12.5 13.5L10 21L4 2Z"
+              fill="#FFFFFF"
+              stroke="#191A19"
+              stroke-width="2"
+            />
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCENE 3: CUSTODY LOCK & SETTLEMENT (8.74s - 13.11s) -->
+    <div id="scene-3" class="clip" data-start="8.74" data-duration="4.37">
+      <div id="s3-card" class="escrow-card">
+        <div class="escrow-header">
+          <div>
+            <div class="eyebrow">Automated Trade Room</div>
+            <div class="escrow-title">Double-Entry Custody Lock</div>
+            <div class="escrow-id mono" data-layout-ignore>ORDER #RF-84920 • @merchant_desk</div>
+          </div>
+          <div class="escrow-amount">
+            <div class="escrow-crypto mono">107.89 USDT</div>
+            <div class="escrow-fiat mono" data-layout-ignore>₹10,000.00 INR</div>
+          </div>
+        </div>
+
+        <div class="step-list">
+          <div id="s3-step1" class="step-row">
+            <div class="step-left">
+              <div class="step-badge mono">01</div>
+              <div>
+                <div class="step-name">Custody Lock Confirmed</div>
+                <div class="step-desc">107.89 USDT debited from seller &amp; locked in platform custody</div>
+              </div>
+            </div>
+            <div class="step-status mono" data-layout-ignore>ESCROW_LOCKED</div>
+          </div>
+
+          <div id="s3-step2" class="step-row">
+            <div class="step-left">
+              <div class="step-badge mono">02</div>
+              <div>
+                <div class="step-name">Direct UPI / IMPS Payment</div>
+                <div class="step-desc">₹10,000.00 sent directly • VPA fraud-scored</div>
+              </div>
+            </div>
+            <div class="step-status mono" data-layout-ignore>UPI VERIFIED</div>
+          </div>
+
+          <div id="s3-step3" class="step-row">
+            <div class="step-left">
+              <div class="step-badge mono">03</div>
+              <div>
+                <div class="step-name">Instant Crypto Release</div>
+                <div class="step-desc">107.89 USDT credited • 0.25% fee</div>
+              </div>
+            </div>
+            <div class="step-status mono" data-layout-ignore>COMPLETED</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCENE 4: METRICS & OUTRO (13.11s - 21.00s) -->
+    <div id="scene-4" class="clip" data-start="13.11" data-duration="7.89">
+      <div id="s4-metrics" class="metrics-grid">
+        <div id="s4-m1" class="metric-card">
+          <div class="metric-val mono">₹50 Cr+</div>
+          <div class="metric-label">Volume Settled</div>
+          <div class="metric-sub">Verified P2P liquidity</div>
+        </div>
+        <div id="s4-m2" class="metric-card">
+          <div class="metric-val mono">&lt; 45s</div>
+          <div class="metric-label">Avg. Delivery</div>
+          <div class="metric-sub">Direct UPI &amp; IMPS</div>
+        </div>
+        <div id="s4-m3" class="metric-card">
+          <div class="metric-val mono">0.25%</div>
+          <div class="metric-label">Platform Fee</div>
+          <div class="metric-sub">Zero hidden spread</div>
+        </div>
+      </div>
+
+      <div id="s4-outro" class="outro-wrap" style="position: absolute;">
+        <div class="brand-lockup">
+          <img class="brand-icon" src="assets/rampflow-icon.png" alt="RAMP-FLOW" />
+          <div class="brand-wordmark">RAMP-<span>FLOW</span></div>
+        </div>
+        <div class="outro-tagline">Institutional-Grade P2P Crypto On/Off-Ramp for India</div>
+        <div class="outro-rail mono">USDT • USDC • UPI • IMPS</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // Subtle beat-paced ambient glow pulse (109.96 BPM -> ~0.545s per beat)
+    for (let t = 0; t < 19.5; t += 1.09) {
+      tl.to('#ambient-halo', { scale: 1.06, opacity: 1, duration: 0.35, ease: 'power1.out' }, t);
+      tl.to('#ambient-halo', { scale: 1.0, opacity: 0.72, duration: 0.55, ease: 'power1.inOut' }, t + 0.35);
+    }
+
+    // =========================================================
+    // SCENE 1: HOOK (0.00s - 3.50s)
+    // =========================================================
+    // Keep trust pill & headline line 1 visible on frame 0 so thumbnail is never blank
+    tl.set(['#s1-pill', '#s1-line1'], { opacity: 1, y: 0 }, 0);
+    tl.set(['#s1-line2', '#s1-sub'], { opacity: 0, y: 20 }, 0);
+    tl.to('#s1-line2', { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 0.45);
+    tl.to('#s1-sub', { opacity: 1, y: 0, duration: 0.4, ease: 'power2.out' }, 0.85);
+    tl.to('#scene-1', { opacity: 0, duration: 0.35, ease: 'power2.in' }, 3.15);
+
+    // =========================================================
+    // SCENE 2: LIVE QUOTE & MATCH (3.50s - 8.74s)
+    // =========================================================
+    tl.set('#scene-2', { opacity: 0 }, 3.5);
+    tl.set('#s2-copy', { opacity: 0, x: -32 }, 3.5);
+    tl.set('#s2-widget', { opacity: 0, y: 36, scale: 0.96 }, 3.5);
+    tl.set('#s2-match', { opacity: 0, y: 12 }, 3.5);
+    tl.set('#s2-cursor', { opacity: 0, x: 0, y: 0 }, 3.5);
+
+    tl.to('#scene-2', { opacity: 1, duration: 0.35, ease: 'power2.out' }, 3.5);
+    tl.to('#s2-copy', { opacity: 1, x: 0, duration: 0.5, ease: 'power3.out' }, 3.65);
+    tl.to('#s2-widget', { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: 'power3.out' }, 3.75);
+
+    // Simulated cursor moves to +₹10k chip (5.2s) then CTA button (7.2s)
+    tl.to('#s2-cursor', { opacity: 1, x: -240, y: -275, duration: 0.65, ease: 'power2.inOut' }, 4.55);
+    tl.to('#s2-chip-10k', { scale: 0.95, duration: 0.1 }, 5.2);
+    tl.to('#s2-chip-10k', { scale: 1, duration: 0.15 }, 5.3);
+    tl.to('#s2-cursor', { x: -120, y: -28, duration: 0.85, ease: 'power2.inOut' }, 6.35);
+    tl.to('#s2-cta', { scale: 0.97, duration: 0.1 }, 7.2);
+    tl.to('#s2-cta', { scale: 1, duration: 0.15 }, 7.3);
+    tl.to('#s2-match', { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out' }, 7.4);
+    tl.to('#scene-2', { opacity: 0, duration: 0.3, ease: 'power2.in' }, 8.44);
+
+    // =========================================================
+    // SCENE 3: CUSTODY LOCK & UPI SETTLEMENT (8.74s - 13.11s)
+    // =========================================================
+    // beat-locked: 8.74s
+    tl.set('#scene-3', { opacity: 0 }, 8.74);
+    tl.set('#s3-card', { opacity: 0, y: 30, scale: 0.97 }, 8.74);
+    tl.set(['#s3-step1', '#s3-step2', '#s3-step3'], { opacity: 0, x: -24 }, 8.74);
+
+    tl.to('#scene-3', { opacity: 1, duration: 0.25 }, 8.74);
+    tl.to('#s3-card', { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: 'power3.out' }, 8.74);
+    tl.to('#s3-step1', { opacity: 1, x: 0, duration: 0.4, ease: 'power2.out' }, 9.05);
+    tl.to('#s3-step2', { opacity: 1, x: 0, duration: 0.35, ease: 'power2.out' }, 9.95);
+    tl.to('#s3-step3', { opacity: 1, x: 0, duration: 0.35, ease: 'power2.out' }, 10.85);
+    tl.to('#scene-3', { opacity: 0, duration: 0.3, ease: 'power2.in' }, 12.81);
+
+    // =========================================================
+    // SCENE 4: PROTOCOL METRICS & OUTRO (13.11s - 21.00s)
+    // =========================================================
+    // beat-locked: 13.11s
+    tl.set('#scene-4', { opacity: 1 }, 13.11);
+    tl.set(['#s4-m1', '#s4-m2', '#s4-m3'], { opacity: 0, y: 28 }, 13.11);
+    tl.set('#s4-outro', { opacity: 0, scale: 0.96 }, 13.11);
+
+    // beat-grid: metric 1 at 13.11s, metric 2 at 14.20s, metric 3 at 15.29s (alternating beats for reading floor)
+    tl.to('#s4-m1', { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out' }, 13.11);
+    tl.to('#s4-m2', { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out' }, 14.2);
+    tl.to('#s4-m3', { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out' }, 15.29);
+
+    // Transition metrics out before final logo cue
+    tl.to('#s4-metrics', { opacity: 0, y: -16, duration: 0.35, ease: 'power2.in' }, 17.05);
+
+    // beat-locked: 17.47s
+    tl.to('#s4-outro', { opacity: 1, scale: 1, duration: 0.55, ease: 'power3.out' }, 17.47);
+    tl.set('#root', {}, 21.0);
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines['root'] = tl;
+  </script>
+</body>
+</html>

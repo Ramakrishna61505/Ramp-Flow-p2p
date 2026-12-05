@@ -1,40 +1,46 @@
-import { StrictMode, useEffect, useMemo, useState } from 'react';
-import { createRoot } from 'react-dom/client';
+import { StrictMode, useCallback, useEffect, useMemo, useState } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
 import './styles/fintech.css';
 import { AdminConsoleService, type AdminUserSummary } from '@ramp-flow/admin-core';
 import { loadRuntimeConfig } from '@ramp-flow/config';
-import type { AdminRole } from '@ramp-flow/types';
-import { ADMIN_NAV_ITEMS, type AdminNavId, radii, spacing, typography } from '@ramp-flow/ui';
+import { type AdminNavId, radii, spacing, typography } from '@ramp-flow/ui';
 import { AdminErrorBoundary } from './AdminErrorBoundary';
+import { AdminThemeProvider } from './lib/AdminThemeProvider';
+import { AdminAuthGate, type AdminAuthSession } from './components/AdminAuthGate';
+import { AdminAccounts } from './components/AdminAccounts';
+import { AdminDisputes, parseAdminDisputes } from './components/AdminDisputes';
+import { AdminAnnouncements } from './components/AdminAnnouncements';
 import { AdminShell } from './components/AdminShell';
-import { AnalyticsCharts } from './components/AnalyticsCharts';
-import { FeatureActionsCatalog } from './components/FeatureActionsCatalog';
+import { getAdminNavItems } from './admin-access';
+import { summarizeAdminDisputes } from './admin-dispute-dashboard';
 
-const runtimeConfig = loadRuntimeConfig({
+loadRuntimeConfig({
   APP_ENV: import.meta.env.VITE_APP_ENV,
   CUSTODY_PROVIDER_MODE: import.meta.env.VITE_CUSTODY_PROVIDER_MODE,
 });
 
 const theme = {
-  bg: 'var(--admin-bg, #080c14)',
-  surface: 'var(--admin-surface, #0f172a)',
-  surfaceElevated: 'var(--admin-surface-elevated, #162238)',
-  border: 'var(--admin-border, rgba(255, 255, 255, 0.08))',
-  borderStrong: 'var(--admin-border-strong, rgba(255, 255, 255, 0.16))',
-  textMain: 'var(--admin-text-main, #f8fafc)',
-  textSecondary: 'var(--admin-text-secondary, #94a3b8)',
-  textMuted: 'var(--admin-text-muted, #64748b)',
-  emerald: '#10b981',
-  emeraldHover: '#059669',
-  emeraldSoft: 'rgba(16, 185, 129, 0.12)',
-  emeraldBorder: 'rgba(16, 185, 129, 0.3)',
-  blue: '#38bdf8',
-  blueSoft: 'rgba(56, 189, 248, 0.12)',
-  amber: '#f59e0b',
-  amberSoft: 'rgba(245, 158, 11, 0.12)',
-  rose: '#f43f5e',
-  roseSoft: 'rgba(244, 63, 94, 0.12)',
+  bg: 'var(--admin-bg, #09090B)',
+  surface: 'var(--admin-surface, rgba(20, 20, 23, 0.78))',
+  surfaceElevated: 'var(--admin-surface-elevated, rgba(28, 28, 32, 0.84))',
+  border: 'var(--admin-border, rgba(255, 255, 255, 0.085))',
+  borderStrong: 'var(--admin-border-strong, rgba(16, 185, 129, 0.4))',
+  textMain: 'var(--admin-text-main, #FAFAFA)',
+  textSecondary: 'var(--admin-text-secondary, #A1A1AA)',
+  textMuted: 'var(--admin-text-muted, #A1A1AA)',
+  emerald: 'var(--admin-emerald, #10B981)',
+  emeraldHover: 'var(--admin-emerald-hover, #059669)',
+  emeraldSoft: 'var(--admin-emerald-soft, rgba(16, 185, 129, 0.14))',
+  emeraldBorder: 'var(--admin-emerald-border, rgba(16, 185, 129, 0.36))',
+  blue: 'var(--admin-blue, #34D399)',
+  blueSoft: 'var(--admin-blue-soft, rgba(16, 185, 129, 0.12))',
+  amber: 'var(--admin-amber, #f59e0b)',
+  amberSoft: 'var(--admin-amber-soft, rgba(245, 158, 11, 0.12))',
+  rose: 'var(--admin-rose, #f43f5e)',
+  roseSoft: 'var(--admin-rose-soft, rgba(244, 63, 94, 0.12))',
 };
+
+type DashboardDispute = NonNullable<ReturnType<typeof parseAdminDisputes>>[number];
 
 const INITIAL_USERS: AdminUserSummary[] = [
   {
@@ -57,15 +63,70 @@ const INITIAL_USERS: AdminUserSummary[] = [
   },
 ];
 
-function AdminConsoleApp() {
+function readInitialAdminNav(role: AdminAuthSession['role']): AdminNavId {
+  const allowed = new Set(getAdminNavItems(role).map((item) => item.id));
+  const fallback: AdminNavId = role === 'SUPER_ADMIN' ? 'dashboard' : 'users';
+  if (typeof window === 'undefined') return fallback;
+
+  const fromUrl = new URLSearchParams(window.location.search).get('section') as AdminNavId | null;
+  if (fromUrl && allowed.has(fromUrl)) return fromUrl;
+
+  try {
+    const stored = window.sessionStorage.getItem('rampflow_admin_section') as AdminNavId | null;
+    if (stored && allowed.has(stored)) return stored;
+  } catch {}
+
+  return fallback;
+}
+
+function readInitialDisputeId(): string | null {
+  if (typeof window === 'undefined') return null;
+  const fromUrl = new URLSearchParams(window.location.search).get('dispute');
+  if (fromUrl) return fromUrl;
+  try {
+    return window.sessionStorage.getItem('rampflow_admin_dispute');
+  } catch {
+    return null;
+  }
+}
+
+function syncAdminNavigationState(nav: AdminNavId, disputeId: string | null) {
+  if (typeof window === 'undefined') return;
+  const params = new URLSearchParams(window.location.search);
+  params.set('section', nav);
+  if (nav === 'disputes' && disputeId) {
+    params.set('dispute', disputeId);
+  } else {
+    params.delete('dispute');
+  }
+  const query = params.toString();
+  const nextUrl = query ? `${window.location.pathname}?${query}` : window.location.pathname;
+  window.history.replaceState(null, '', nextUrl);
+
+  try {
+    window.sessionStorage.setItem('rampflow_admin_section', nav);
+    if (nav === 'disputes' && disputeId) {
+      window.sessionStorage.setItem('rampflow_admin_dispute', disputeId);
+    } else {
+      window.sessionStorage.removeItem('rampflow_admin_dispute');
+    }
+  } catch {}
+}
+
+function AdminConsoleApp({ session }: { session: AdminAuthSession }) {
   const adminService = useMemo(() => new AdminConsoleService(), []);
-  const [activeNav, setActiveNav] = useState<AdminNavId>('dashboard');
-  const [role, setRole] = useState<AdminRole>('SUPER_ADMIN');
-  const [reauthVerified, setReauthVerified] = useState(false);
+  const [activeNav, setActiveNav] = useState<AdminNavId>(() => readInitialAdminNav(session.role));
+  const role = session.role;
+  const reauthVerified = session.mfaVerified;
   const [users, setUsers] = useState<AdminUserSummary[]>(INITIAL_USERS);
   const [userSearch, setUserSearch] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [dashboardDisputes, setDashboardDisputes] = useState<DashboardDispute[] | null>(null);
+  const [dashboardDisputesError, setDashboardDisputesError] = useState<string | null>(null);
+  const [selectedDisputeId, setSelectedDisputeId] = useState<string | null>(() =>
+    readInitialDisputeId(),
+  );
 
   const [buyerFeeBps, setBuyerFeeBps] = useState('25');
   const [sellerFeeBps, setSellerFeeBps] = useState('25');
@@ -77,26 +138,26 @@ function AdminConsoleApp() {
   const [minAppVersion, setMinAppVersion] = useState('0.1.0');
   const [reconcileOutput, setReconcileOutput] = useState<string | null>(null);
   const [, setAuditTick] = useState(0);
-  const [showSpecs, setShowSpecs] = useState(false);
 
-  // Stateful Dispute for Dispute & Arbitration Workbench
-  const [showChatAudit, setShowChatAudit] = useState(true);
-  const [adminReplyRole, setAdminReplyRole] = useState<'support_admin' | 'super_admin'>('support_admin');
-  const [adminReplyText, setAdminReplyText] = useState('');
-  const [previewAttachmentUrl, setPreviewAttachmentUrl] = useState<{ name: string; url: string } | null>(null);
+  const [previewAttachmentUrl, setPreviewAttachmentUrl] = useState<{
+    name: string;
+    url: string;
+  } | null>(null);
 
   // Live Support Desk State (Real-time sync with user SupportDeskWidget)
-  const [supportDeskMessages, setSupportDeskMessages] = useState<Array<{
-    id: string;
-    sender: 'buyer' | 'support_admin' | 'super_admin' | 'system';
-    senderName: string;
-    text: string;
-    timestamp: string;
-    roleBadge?: string;
-    isProofAttachment?: boolean;
-    attachmentName?: string;
-    attachmentUrl?: string;
-  }>>([
+  const [supportDeskMessages, setSupportDeskMessages] = useState<
+    Array<{
+      id: string;
+      sender: 'buyer' | 'support_admin' | 'super_admin' | 'system';
+      senderName: string;
+      text: string;
+      timestamp: string;
+      roleBadge?: string;
+      isProofAttachment?: boolean;
+      attachmentName?: string;
+      attachmentUrl?: string;
+    }>
+  >([
     {
       id: 'sup-init-1',
       sender: 'system',
@@ -115,102 +176,55 @@ function AdminConsoleApp() {
     },
   ]);
   const [supportDeskInput, setSupportDeskInput] = useState('');
-  const [supportDeskRole, setSupportDeskRole] = useState<'support_admin' | 'super_admin'>('support_admin');
-  const [dispute, setDispute] = useState<{
-    id: string;
-    orderId: string;
-    status: 'AWAITING_ADMIN_DECISION' | 'RESOLVED_RELEASED' | 'RESOLVED_REFUNDED';
-    cryptoAmount: number;
-    asset: string;
-    fiatAmount: number;
-    buyerClaim: string;
-    buyerUtr: string;
-    buyerEvidence?: string;
-    evidenceObjectPath?: string;
-    evidenceFiles?: Array<{ name: string; type?: string; dataUrl: string; storagePath?: string }>;
-    chatHistory?: Array<{
-      id: string;
-      sender: 'buyer' | 'seller' | 'system' | 'support' | 'support_admin' | 'super_admin';
-      senderName: string;
-      text: string;
-      timestamp: string;
-      channel?: 'counterparty' | 'support';
-      roleBadge?: string;
-      isProofAttachment?: boolean;
-      attachmentName?: string;
-      evidenceList?: Array<{ name: string; dataUrl: string; path?: string }>;
-    }>;
-    sellerClaim: string;
-    sellerEvidence: string;
-    resolutionCode: 'RELEASE_TO_BUYER' | 'REFUND_TO_SELLER' | null;
-    resolutionReason: string | null;
-    resolvedAt: string | null;
-  }>({
-    id: 'DISP-2024-001',
-    orderId: 'ORD-3600',
-    status: 'AWAITING_ADMIN_DECISION',
-    cryptoAmount: 250.0,
-    asset: 'USDT',
-    fiatAmount: 22362.5,
-    buyerClaim: 'Sent ₹22,362.50 via UPI',
-    buyerUtr: '428901847192 (Verified)',
-    buyerEvidence: 'No proof attached',
-    evidenceObjectPath: 'dispute-evidence/ORD-3600/default_upi_slip.png',
-    chatHistory: [
-      {
-        id: 'msg-seed-1',
-        sender: 'system',
-        senderName: 'RAMP-FLOW Protocol',
-        text: 'Order ORD-3600 created. 250.00 USDT locked in custodial safe.',
-        timestamp: '10:15 AM',
-      },
-      {
-        id: 'msg-seed-2',
-        sender: 'seller',
-        senderName: 'ApexOTC_Desk',
-        text: 'Hello! Please transfer ₹22,362.50 to ICICI Bank UPI. Do NOT write crypto or USDT in remarks.',
-        timestamp: '10:16 AM',
-      },
-      {
-        id: 'msg-seed-3',
-        sender: 'buyer',
-        senderName: '@trader_shyam',
-        text: 'Payment sent via Google Pay UPI. Bank UTR is 428901847192. Attached receipt.',
-        timestamp: '10:21 AM',
-        isProofAttachment: true,
-        attachmentName: 'gpay_transfer_slip.png',
-      },
-      {
-        id: 'msg-seed-4',
-        sender: 'seller',
-        senderName: 'ApexOTC_Desk',
-        text: 'Checking my netbanking app... nothing credited yet. Please re-verify beneficiary VPA.',
-        timestamp: '10:25 AM',
-      },
-      {
-        id: 'msg-seed-5',
-        sender: 'system',
-        senderName: 'Compliance Officer',
-        text: 'DISPUTE RAISED #DISP-2024-001: Trade under dispute. Reason: Payment transferred but counterparty has not released. Transaction UTR: 428901847192. Connecting senior mediation officer.',
-        timestamp: '10:28 AM',
-      },
-      {
-        id: 'msg-seed-6',
-        sender: 'support',
-        senderName: 'Support Officer Alex',
-        text: 'Hello, this is Support Officer Alex. I have frozen this trade for compliance mediation. Both parties are requested to remain in this chat while we examine bank UTR and account logs.',
-        timestamp: '10:29 AM',
-      },
-    ],
-    sellerClaim: 'Payment not received in ICICI',
-    sellerEvidence: 'Bank statement uploaded',
-    resolutionCode: null,
-    resolutionReason: null,
-    resolvedAt: null,
-  });
+  const supportDeskRole: 'super_admin' | 'support_admin' =
+    role === 'SUPER_ADMIN' ? 'super_admin' : 'support_admin';
+  const navItems = getAdminNavItems(role);
 
-  const currentSection = ADMIN_NAV_ITEMS.find((item) => item.id === activeNav);
+  useEffect(() => {
+    syncAdminNavigationState(activeNav, selectedDisputeId);
+  }, [activeNav, selectedDisputeId]);
+  const currentSection = navItems.find((item) => item.id === activeNav);
   const auditLogs = adminService.getAuditLogs();
+  const activeUsersCount = users.filter((user) => user.accountStatus === 'ACTIVE').length;
+  const restrictedUsersCount = users.length - activeUsersCount;
+  const filteredUsers = users.filter((user) =>
+    user.walletName.toLowerCase().includes(userSearch.toLowerCase()),
+  );
+  const openOrdersCount = users.reduce((count, user) => count + user.openOrderIds.length, 0);
+  const dashboardDisputeSummary = summarizeAdminDisputes(dashboardDisputes);
+
+  const refreshDashboardDisputes = useCallback(async () => {
+    const { data, error } = await session.client.rpc('admin_list_disputes');
+    if (error) {
+      setDashboardDisputes(null);
+      setDashboardDisputesError('Unable to load the dispute queue. Try refreshing the page.');
+      return;
+    }
+
+    const parsed = parseAdminDisputes(data);
+    if (!parsed) {
+      setDashboardDisputes(null);
+      setDashboardDisputesError('Dispute data could not be read safely.');
+      return;
+    }
+
+    setDashboardDisputes(parsed);
+    setDashboardDisputesError(null);
+  }, [session.client]);
+
+  useEffect(() => {
+    void refreshDashboardDisputes();
+    const channel = session.client
+      .channel('admin-dashboard-disputes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'disputes' }, () => {
+        void refreshDashboardDisputes();
+      })
+      .subscribe();
+
+    return () => {
+      void session.client.removeChannel(channel);
+    };
+  }, [refreshDashboardDisputes, session.client]);
 
   // Load and poll dev status for seamless bidirectional sync
   useEffect(() => {
@@ -252,89 +266,6 @@ function AdminConsoleApp() {
         statusReason: user.statusReason,
       }),
     }).catch(() => undefined);
-  }
-
-  // Load and poll dispute records for real-time synchronization with TradeRoom
-  useEffect(() => {
-    const loadDisputes = () => {
-      const applyDisputesData = (data: Record<string, unknown>) => {
-        if (!data || typeof data !== 'object') return;
-        // Prioritize active dispute awaiting admin decision
-        const pending = Object.values(data).find(
-          (d) => d && typeof d === 'object' && (d as Record<string, unknown>).status === 'AWAITING_ADMIN_DECISION',
-        );
-        if (pending) {
-          setDispute((prev) => ({ ...prev, ...pending }));
-        } else if (data['DISP-2024-001'] && typeof data['DISP-2024-001'] === 'object') {
-          setDispute((prev) => ({ ...prev, ...(data['DISP-2024-001'] as Record<string, unknown>) }));
-        }
-      };
-
-      fetch('/__dev_disputes')
-        .then((res) => res.json())
-        .then(applyDisputesData)
-        .catch(() => {
-          // Fallback to checking Next.js API route if admin is accessed on separate port
-          fetch('http://localhost:5173/api/disputes')
-            .then((r) => r.json())
-            .then(applyDisputesData)
-            .catch(() => undefined);
-        });
-    };
-    loadDisputes();
-    const interval = setInterval(loadDisputes, 2000);
-    return () => clearInterval(interval);
-  }, []);
-
-  function syncDevDispute(updated: typeof dispute) {
-    // 1. Post to Vite dev server sync endpoint
-    void fetch('/__dev_disputes', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(updated),
-    }).catch(() => undefined);
-
-    // 2. Also try posting directly to Next.js API route
-    void fetch('http://localhost:5173/api/disputes', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(updated),
-    }).catch(() => undefined);
-
-    // 3. Save to localStorage for same-origin tabs
-    try {
-      localStorage.setItem('crow_dev_disputes', JSON.stringify({ [updated.id]: updated }));
-      window.dispatchEvent(new Event('storage'));
-    } catch {}
-  }
-
-  function handleSendAdminReply(textToSend?: string) {
-    const content = (textToSend || adminReplyText).trim();
-    if (!content) return;
-
-    const isSuper = adminReplyRole === 'super_admin';
-    const newMsg = {
-      id: 'msg-adm-' + Date.now(),
-      sender: adminReplyRole,
-      senderName: isSuper ? 'Super Admin (Chief Arbitrator)' : 'Support Officer Alex',
-      text: content,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      roleBadge: isSuper ? 'SUPER ADMIN' : 'SUPPORT ADMIN',
-      channel: 'support' as const,
-    };
-
-    const updatedHistory = [...(dispute.chatHistory || []), newMsg];
-    const updatedDispute = { ...dispute, chatHistory: updatedHistory };
-    setDispute(updatedDispute);
-    setAdminReplyText('');
-    syncDevDispute(updatedDispute);
-
-    try {
-      const orderChatKey = `crow_chat_${dispute.orderId}`;
-      const existingChat = JSON.parse(localStorage.getItem(orderChatKey) || '[]');
-      localStorage.setItem(orderChatKey, JSON.stringify([...existingChat, newMsg]));
-      window.dispatchEvent(new Event('storage'));
-    } catch {}
   }
 
   // Load and synchronize 24/7 Global Live Support Desk Chat
@@ -384,61 +315,6 @@ function AdminConsoleApp() {
     } catch {}
   }
 
-  function handleResolveReleaseToBuyer() {
-    runAdminAction(() => {
-      const resolved = {
-        ...dispute,
-        status: 'RESOLVED_RELEASED' as const,
-        resolutionCode: 'RELEASE_TO_BUYER' as const,
-        resolutionReason:
-          'Arbitration Decision: Crypto released to Buyer (Bank UTR 428901847192 confirmed).',
-        resolvedAt: new Date().toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-        }),
-      };
-      setDispute(resolved);
-      syncDevDispute(resolved);
-      return 'Arbitration Decision: Crypto released to Buyer (Bank UTR 428901847192 confirmed).';
-    });
-  }
-
-  function handleResolveRefundToSeller() {
-    runAdminAction(() => {
-      const resolved = {
-        ...dispute,
-        status: 'RESOLVED_REFUNDED' as const,
-        resolutionCode: 'REFUND_TO_SELLER' as const,
-        resolutionReason:
-          'Arbitration Decision: Crypto refunded to Seller (UTR invalid/unsettled).',
-        resolvedAt: new Date().toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-        }),
-      };
-      setDispute(resolved);
-      syncDevDispute(resolved);
-      return 'Arbitration Decision: Crypto refunded to Seller (UTR invalid/unsettled).';
-    });
-  }
-
-  function handleResetDispute() {
-    runAdminAction(() => {
-      const reset = {
-        ...dispute,
-        status: 'AWAITING_ADMIN_DECISION' as const,
-        resolutionCode: null,
-        resolutionReason: null,
-        resolvedAt: null,
-      };
-      setDispute(reset);
-      syncDevDispute(reset);
-      return 'Dispute reset to AWAITING_ADMIN_DECISION for re-testing.';
-    });
-  }
-
   function runAdminAction(fn: () => string) {
     try {
       setActionError(null);
@@ -459,16 +335,28 @@ function AdminConsoleApp() {
         setActionSuccess(null);
         setActiveNav(nav);
       }}
-      envLabel={runtimeConfig.env.toUpperCase()}
-      openOrdersCount={users.reduce((s, u) => s + u.openOrderIds.length, 0)}
-      activeUsersCount={users.length}
+      role={role}
+      email={session.email}
+      onSignOut={() => {
+        try {
+          window.sessionStorage.removeItem('rampflow_admin_section');
+          window.sessionStorage.removeItem('rampflow_admin_dispute');
+        } catch {}
+        if (typeof window !== 'undefined') {
+          window.history.replaceState(null, '', window.location.pathname);
+        }
+        void session.onSignOut();
+      }}
+      activeUsersCount={activeUsersCount}
+      pendingDisputesCount={dashboardDisputeSummary.count}
     >
       <section
+        className="admin-main-panel"
         style={{
           backgroundColor: theme.surface,
           border: `1px solid ${theme.border}`,
           borderRadius: radii.lg,
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+          boxShadow: 'none',
           padding: spacing.lg,
           position: 'relative',
         }}
@@ -499,87 +387,7 @@ function AdminConsoleApp() {
               >
                 {currentSection?.label ?? 'Dashboard'}
               </h1>
-              <span
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                  color: '#34d399',
-                  border: '1px solid rgba(16, 185, 129, 0.25)',
-                  padding: '2px 8px',
-                  borderRadius: radii.pill,
-                }}
-              >
-                ROLE: {role}
-              </span>
             </div>
-            <p style={{ margin: '4px 0 0', fontSize: 12, color: theme.textSecondary }}>
-              Institutional P2P Custody, Risk Policy & Treasury Engine for India (INR)
-            </p>
-          </div>
-
-          {/* Quick Dual-Control Security Controls */}
-          <div style={{ display: 'flex', gap: spacing.sm, flexWrap: 'wrap', alignItems: 'center' }}>
-            <div
-              style={{
-                display: 'inline-flex',
-                borderRadius: radii.sm,
-                backgroundColor: 'rgba(255, 255, 255, 0.04)',
-                border: `1px solid ${theme.border}`,
-                padding: 2,
-              }}
-            >
-              {(['SUPER_ADMIN', 'SUPPORT_ADMIN'] as const).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setRole(r)}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: 4,
-                    border: 'none',
-                    backgroundColor: role === r ? theme.emerald : 'transparent',
-                    color: role === r ? '#ffffff' : theme.textSecondary,
-                    fontWeight: 700,
-                    fontSize: 11,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {r === 'SUPER_ADMIN' ? 'Super Admin' : 'Support Admin'}
-                </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setReauthVerified((prev) => !prev)}
-              style={{
-                minHeight: 34,
-                padding: '6px 14px',
-                borderRadius: radii.sm,
-                border: reauthVerified
-                  ? `1px solid ${theme.emeraldBorder}`
-                  : `1px solid rgba(245, 158, 11, 0.4)`,
-                backgroundColor: reauthVerified ? theme.emeraldSoft : theme.amberSoft,
-                color: reauthVerified ? '#34d399' : '#fbbf24',
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-              }}
-            >
-              <span
-                style={{
-                  width: 7,
-                  height: 7,
-                  borderRadius: '50%',
-                  backgroundColor: reauthVerified ? '#10b981' : '#f59e0b',
-                }}
-              />
-              {reauthVerified ? 'Step-Up Re-Auth: PASS' : 'Step-Up Re-Auth: LOCKED'}
-            </button>
           </div>
         </div>
 
@@ -591,8 +399,8 @@ function AdminConsoleApp() {
               padding: '10px 14px',
               borderRadius: radii.md,
               backgroundColor: theme.roseSoft,
-              border: `1px solid rgba(244, 63, 94, 0.3)`,
-              color: '#fb7185',
+              border: `1px solid var(--admin-rose-border, rgba(244, 63, 94, 0.3))`,
+              color: 'var(--admin-rose-text, #fb7185)',
               fontSize: 13,
               marginBottom: 16,
               display: 'flex',
@@ -612,7 +420,7 @@ function AdminConsoleApp() {
               borderRadius: radii.md,
               backgroundColor: theme.emeraldSoft,
               border: `1px solid ${theme.emeraldBorder}`,
-              color: '#34d399',
+              color: theme.blue,
               fontSize: 13,
               marginBottom: 16,
               display: 'flex',
@@ -625,596 +433,280 @@ function AdminConsoleApp() {
           </div>
         )}
 
-        {/* ---------------- DASHBOARD TAB ---------------- */}
+        {activeNav === 'announcements' && (
+          <AdminAnnouncements client={session.client} role={role} />
+        )}
+
+        {activeNav === 'admin-accounts' && role === 'SUPER_ADMIN' && (
+          <AdminAccounts client={session.client} currentUserId={session.userId} />
+        )}
+
         {activeNav === 'dashboard' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-            {/* Minimalist Header Bar & Quick Links */}
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: 12,
-              }}
-            >
+          <div className="admin-dashboard">
+            <div className="admin-dashboard__heading">
               <div>
-                <h2
-                  style={{
-                    margin: 0,
-                    fontSize: 18,
-                    fontWeight: 700,
-                    color: '#f8fafc',
-                    letterSpacing: '-0.02em',
-                  }}
-                >
-                  Institutional Overview
-                </h2>
-                <p style={{ margin: '3px 0 0', fontSize: 12, color: theme.textSecondary }}>
-                  Real-time peer-to-peer volume, custodial solvency, and settlement telemetry
+                <h2>Operations overview</h2>
+                <p>
+                  Dispute counts are live from the database; the remaining figures are preview
+                  records.
                 </p>
-              </div>
-
-              {/* Quick Jump Action Pills */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={() => setActiveNav('disputes')}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: radii.pill,
-                    backgroundColor:
-                      dispute.status === 'AWAITING_ADMIN_DECISION'
-                        ? 'rgba(245, 158, 11, 0.12)'
-                        : 'rgba(255, 255, 255, 0.05)',
-                    border:
-                      dispute.status === 'AWAITING_ADMIN_DECISION'
-                        ? '1px solid rgba(245, 158, 11, 0.3)'
-                        : `1px solid ${theme.border}`,
-                    color:
-                      dispute.status === 'AWAITING_ADMIN_DECISION'
-                        ? '#fbbf24'
-                        : theme.textSecondary,
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                  }}
-                >
-                  <span
-                    style={{
-                      width: 6,
-                      height: 6,
-                      borderRadius: '50%',
-                      backgroundColor:
-                        dispute.status === 'AWAITING_ADMIN_DECISION' ? '#fbbf24' : '#94a3b8',
-                    }}
-                  />
-                  <span>
-                    Disputes ({dispute.status === 'AWAITING_ADMIN_DECISION' ? '1 Pending' : '0'})
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveNav('users')}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: radii.pill,
-                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                    border: `1px solid ${theme.border}`,
-                    color: theme.textSecondary,
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  Manage Users ({users.length})
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveNav('fees')}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: radii.pill,
-                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                    border: `1px solid ${theme.border}`,
-                    color: theme.textSecondary,
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  Fee Rates (25 bps)
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveNav('reconciliation')}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: radii.pill,
-                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                    border: `1px solid ${theme.border}`,
-                    color: theme.textSecondary,
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  Ledger Reconcile
-                </button>
               </div>
             </div>
 
-            {/* VISUAL ANALYTICAL DASHBOARD WITH GRAPHS */}
-            <AnalyticsCharts />
+            <div className="admin-dashboard__metrics">
+              <article className="admin-dashboard__metric">
+                <span>Accounts</span>
+                <strong>{users.length}</strong>
+                <small>Preview records</small>
+              </article>
+              <article className="admin-dashboard__metric">
+                <span>Active accounts</span>
+                <strong>{activeUsersCount}</strong>
+                <small>Currently marked active</small>
+              </article>
+              <article className="admin-dashboard__metric">
+                <span>Open orders</span>
+                <strong>{openOrdersCount}</strong>
+                <small>Across listed accounts</small>
+              </article>
+              <article className="admin-dashboard__metric">
+                <span>Active disputes</span>
+                <strong>{dashboardDisputeSummary.count ?? '—'}</strong>
+                <small>
+                  {dashboardDisputesError
+                    ? 'Queue unavailable'
+                    : dashboardDisputes === null
+                      ? 'Loading queue'
+                      : 'Open, under review, or escalated'}
+                </small>
+              </article>
+            </div>
 
-            {/* LIVE CUSTODIAL ORDERS QUEUE */}
-            <div
-              style={{
-                borderRadius: 14,
-                border: `1px solid ${theme.border}`,
-                overflow: 'hidden',
-                backgroundColor: 'rgba(15, 23, 42, 0.7)',
-              }}
-            >
-              <div
-                style={{
-                  padding: '14px 18px',
-                  borderBottom: `1px solid ${theme.border}`,
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: 10,
-                }}
-              >
+            <section className="admin-review-card" aria-labelledby="admin-review-heading">
+              <div className="admin-review-card__header">
                 <div>
-                  <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: theme.textMain }}>
-                    Live Orders & Custody Queue
-                  </h3>
-                  <p style={{ margin: '2px 0 0', fontSize: 11, color: theme.textSecondary }}>
-                    Double-entry custodial safe-lock active across direct UPI/IMPS rails
-                  </p>
+                  <h3 id="admin-review-heading">Active disputes</h3>
+                  <p>Cases currently in the database queue</p>
                 </div>
-                <span
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 700,
-                    padding: '3px 9px',
-                    borderRadius: radii.pill,
-                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                    color: '#34d399',
-                    border: '1px solid rgba(16, 185, 129, 0.25)',
-                  }}
-                >
-                  SETTLEMENT PROTOCOL: ACTIVE
+                <span className="admin-review-card__count">
+                  {dashboardDisputesError
+                    ? 'Unavailable'
+                    : dashboardDisputeSummary.count === null
+                      ? 'Loading'
+                      : `${dashboardDisputeSummary.count} open`}
                 </span>
               </div>
 
-              <div style={{ overflowX: 'auto' }}>
-                <table
-                  style={{
-                    width: '100%',
-                    borderCollapse: 'collapse',
-                    fontSize: 12,
-                    textAlign: 'left',
-                  }}
-                >
-                  <thead>
-                    <tr
-                      style={{
-                        backgroundColor: 'rgba(255, 255, 255, 0.02)',
-                        borderBottom: `1px solid ${theme.border}`,
-                        color: theme.textMuted,
+              {dashboardDisputesError ? (
+                <p className="admin-review-card__empty" role="alert">
+                  {dashboardDisputesError}
+                </p>
+              ) : dashboardDisputes === null ? (
+                <p className="admin-review-card__empty" role="status">
+                  Loading the database dispute queue…
+                </p>
+              ) : dashboardDisputeSummary.count === 0 ? (
+                <p className="admin-review-card__empty" role="status">
+                  No open disputes require review.
+                </p>
+              ) : (
+                dashboardDisputeSummary.preview.map((dashboardDispute) => (
+                  <div className="admin-review-card__item" key={dashboardDispute.id}>
+                    <div className="admin-review-card__details">
+                      <div>
+                        <span>Dispute</span>
+                        <strong>{dashboardDispute.id}</strong>
+                      </div>
+                      <div>
+                        <span>Order</span>
+                        <strong>{dashboardDispute.orderId}</strong>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="admin-review-card__action"
+                      onClick={() => {
+                        setSelectedDisputeId(dashboardDispute.id);
+                        setActiveNav('disputes');
                       }}
                     >
-                      <th style={{ padding: '10px 16px', fontWeight: 600 }}>Order ID</th>
-                      <th style={{ padding: '10px 16px', fontWeight: 600 }}>Counterparty</th>
-                      <th style={{ padding: '10px 16px', fontWeight: 600 }}>Asset & Chain</th>
-                      <th style={{ padding: '10px 16px', fontWeight: 600 }}>Fiat (INR)</th>
-                      <th style={{ padding: '10px 16px', fontWeight: 600 }}>Status</th>
-                      <th style={{ padding: '10px 16px', fontWeight: 600, textAlign: 'right' }}>
-                        Actions
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="cl-tabular">
-                    {[
-                      {
-                        id: '#ORD-3600',
-                        user: '@crow_trader',
-                        token: '11.17 USDT',
-                        chain: 'Polygon (PoS)',
-                        inr: '₹1,000.00',
-                        status: 'PAYMENT_PENDING',
-                        statusColor: '#38bdf8',
-                        statusBg: 'rgba(56, 189, 248, 0.12)',
-                      },
-                      {
-                        id: '#ORD-101',
-                        user: '@crow_trader',
-                        token: '250.00 USDT',
-                        chain: 'TRON (TRC20)',
-                        inr: '₹22,362.50',
-                        status:
-                          dispute.status === 'AWAITING_ADMIN_DECISION'
-                            ? 'DISPUTED'
-                            : 'COMPLETED',
-                        statusColor:
-                          dispute.status === 'AWAITING_ADMIN_DECISION'
-                            ? theme.rose
-                            : theme.emerald,
-                        statusBg:
-                          dispute.status === 'AWAITING_ADMIN_DECISION'
-                            ? theme.roseSoft
-                            : theme.emeraldSoft,
-                      },
-                      {
-                        id: '#ORD-102',
-                        user: '@mumbai_fx',
-                        token: '500.00 USDC',
-                        chain: 'Polygon (PoS)',
-                        inr: '₹44,600.00',
-                        status: 'COMPLETED',
-                        statusColor: theme.emerald,
-                        statusBg: theme.emeraldSoft,
-                      },
-                    ].map((row) => (
-                      <tr
-                        key={row.id}
-                        style={{
-                          borderBottom: `1px solid ${theme.border}`,
-                          transition: 'background-color 140ms ease',
-                        }}
-                      >
-                        <td
-                          style={{
-                            padding: '10px 16px',
-                            fontFamily: typography.monoFamily,
-                            color: '#38bdf8',
-                            fontWeight: 600,
-                          }}
-                        >
-                          {row.id}
-                        </td>
-                        <td
-                          style={{ padding: '10px 16px', fontWeight: 600, color: theme.textMain }}
-                        >
-                          {row.user}
-                        </td>
-                        <td style={{ padding: '10px 16px' }}>
-                          <span style={{ fontWeight: 700, color: theme.textMain }}>
-                            {row.token}
-                          </span>
-                          <span style={{ fontSize: 11, color: theme.textMuted, marginLeft: 6 }}>
-                            {row.chain}
-                          </span>
-                        </td>
-                        <td style={{ padding: '10px 16px', fontWeight: 700, color: '#f8fafc' }}>
-                          {row.inr}
-                        </td>
-                        <td style={{ padding: '10px 16px' }}>
-                          <span
-                            style={{
-                              fontSize: 10,
-                              fontWeight: 700,
-                              color: row.statusColor,
-                              backgroundColor: row.statusBg,
-                              padding: '2px 8px',
-                              borderRadius: 4,
-                              border: `1px solid ${row.statusColor}30`,
-                            }}
-                          >
-                            {row.status}
-                          </span>
-                        </td>
-                        <td style={{ padding: '10px 16px', textAlign: 'right' }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (row.status === 'DISPUTED') {
-                                setActiveNav('disputes');
-                              } else {
-                                runAdminAction(
-                                  () =>
-                                    `Inspected custodial safe lock for ${row.id}: 100% solvency verified.`,
-                                );
-                              }
-                            }}
-                            style={{
-                              padding: '4px 10px',
-                              borderRadius: 6,
-                              fontSize: 11,
-                              fontWeight: 600,
-                              backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                              border: `1px solid ${theme.border}`,
-                              color: theme.textSecondary,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            {row.status === 'DISPUTED' ? 'Review Dispute →' : 'Verify Safe'}
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Optional Collapsed Specifications Directory */}
-            <div style={{ textAlign: 'center', paddingTop: 4 }}>
-              <button
-                type="button"
-                onClick={() => setShowSpecs((prev) => !prev)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: theme.textMuted,
-                  fontSize: 11,
-                  cursor: 'pointer',
-                  textDecoration: 'underline',
-                  padding: '6px 12px',
-                }}
-              >
-                {showSpecs
-                  ? '▲ Hide System Protocol Specifications'
-                  : '▼ View System Protocol Specifications & Action Catalog'}
-              </button>
-
-              {showSpecs && (
-                <div style={{ marginTop: 14, textAlign: 'left' }}>
-                  <FeatureActionsCatalog />
-                </div>
+                      Review dispute
+                    </button>
+                  </div>
+                ))
               )}
-            </div>
+            </section>
           </div>
         )}
 
-        
-
         {/* ---------------- USERS TAB ---------------- */}
         {activeNav === 'users' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.md }}>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: 12,
-              }}
-            >
+          <section className="admin-users" aria-labelledby="admin-users-title">
+            <header className="admin-users__header">
               <div>
-                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: theme.textMain }}>
-                  User Account & Velocity Risk Engine
-                </h3>
-                <p style={{ margin: '3px 0 0', fontSize: 12, color: theme.textSecondary }}>
-                  Enforce compliance, velocity limits, and freeze suspicious trading counterparties
-                  in real time.
-                </p>
+                <h2 id="admin-users-title">User accounts</h2>
+                <p>Manage trader account status and restrictions.</p>
               </div>
+              <div className="admin-users__header-meta">
+                <div
+                  className="admin-users__summary"
+                  role="group"
+                  aria-label="Account status summary"
+                >
+                  <span>
+                    <strong>{activeUsersCount}</strong> Active
+                  </span>
+                  <span>
+                    <strong>{restrictedUsersCount}</strong> Restricted
+                  </span>
+                </div>
+              </div>
+            </header>
 
-              <input
-                type="text"
-                placeholder="Search wallet handle (e.g. crow_trader)..."
-                value={userSearch}
-                onChange={(e) => setUserSearch(e.target.value)}
-                style={{
-                  minWidth: 260,
-                  minHeight: 38,
-                  padding: '8px 14px',
-                  borderRadius: radii.md,
-                  border: `1px solid ${theme.border}`,
-                  fontSize: 13,
-                }}
-              />
+            <div className="admin-users__toolbar">
+              <label className="admin-users__search">
+                <span aria-hidden="true">⌕</span>
+                <input
+                  type="search"
+                  aria-label="Search users by wallet handle"
+                  placeholder="Search by wallet handle"
+                  value={userSearch}
+                  onChange={(event) => setUserSearch(event.target.value)}
+                />
+              </label>
+              <span className="admin-users__result-count" aria-live="polite">
+                {filteredUsers.length} of {users.length} accounts
+              </span>
             </div>
 
-            {users
-              .filter((u) => u.walletName.toLowerCase().includes(userSearch.toLowerCase()))
-              .map((u) => (
-                <div
-                  key={u.id}
-                  style={{
-                    padding: spacing.md + 2,
-                    borderRadius: radii.md,
-                    backgroundColor: theme.surfaceElevated,
-                    border: `1px solid ${theme.border}`,
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: spacing.md,
-                    transition: 'border-color 160ms ease',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div
-                      style={{
-                        width: 42,
-                        height: 42,
-                        borderRadius: radii.md,
-                        backgroundColor:
-                          u.accountStatus === 'BLOCKED'
-                            ? theme.roseSoft
-                            : u.accountStatus === 'BANNED'
-                              ? '#3f121e'
-                              : theme.emeraldSoft,
-                        border: `1px solid ${u.accountStatus === 'BLOCKED' ? 'rgba(244, 63, 94, 0.3)' : u.accountStatus === 'BANNED' ? 'rgba(244, 63, 94, 0.5)' : theme.emeraldBorder}`,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: 16,
-                        fontWeight: 800,
-                        color:
-                          u.accountStatus === 'BLOCKED'
-                            ? '#fb7185'
-                            : u.accountStatus === 'BANNED'
-                              ? '#f43f5e'
-                              : '#34d399',
-                      }}
-                    >
-                      {u.walletName.charAt(0).toUpperCase()}
-                    </div>
-
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ fontSize: 14, fontWeight: 700, color: theme.textMain }}>
-                          @{u.walletName}
-                        </span>
-                        <span
-                          style={{
-                            fontSize: 10,
-                            fontWeight: 700,
-                            padding: '2px 8px',
-                            borderRadius: 6,
-                            backgroundColor:
-                              u.accountStatus === 'BLOCKED'
-                                ? theme.roseSoft
-                                : u.accountStatus === 'BANNED'
-                                  ? 'rgba(244, 63, 94, 0.3)'
-                                  : theme.emeraldSoft,
-                            color:
-                              u.accountStatus === 'BLOCKED'
-                                ? '#fb7185'
-                                : u.accountStatus === 'BANNED'
-                                  ? '#f43f5e'
-                                  : '#34d399',
-                            border: `1px solid ${
-                              u.accountStatus === 'BLOCKED'
-                                ? 'rgba(244, 63, 94, 0.3)'
-                                : u.accountStatus === 'BANNED'
-                                  ? 'rgba(244, 63, 94, 0.5)'
-                                  : theme.emeraldBorder
-                            }`,
-                          }}
-                        >
-                          {u.accountStatus}
-                        </span>
-                        {u.statusReason && (
-                          <span style={{ fontSize: 11, color: '#fb7185', fontWeight: 500 }}>
-                            Reason: {u.statusReason}
+            {filteredUsers.length === 0 ? (
+              <p className="admin-users__empty" role="status">
+                {userSearch
+                  ? `No accounts match “${userSearch}”.`
+                  : 'No user accounts are available.'}
+              </p>
+            ) : (
+              <div className="admin-users__list" role="list" aria-label="User accounts">
+                {filteredUsers.map((user) => (
+                  <article className="admin-users__row" key={user.id} role="listitem">
+                    <div className="admin-users__identity">
+                      <span className="admin-users__avatar" aria-hidden="true">
+                        {user.walletName.charAt(0).toUpperCase()}
+                      </span>
+                      <div className="admin-users__identity-details">
+                        <div className="admin-users__name-line">
+                          <h3>@{user.walletName}</h3>
+                          <span className="admin-users__status" data-status={user.accountStatus}>
+                            {user.accountStatus}
                           </span>
+                        </div>
+                        {user.statusReason && (
+                          <p className="admin-users__reason">
+                            <span>Access reason</span>
+                            {user.statusReason}
+                          </p>
                         )}
                       </div>
-
-                      <div style={{ fontSize: 12, color: theme.textSecondary, marginTop: 4 }}>
-                        Active Sessions:{' '}
-                        <strong style={{ color: theme.textMain }}>{u.activeSessionCount}</strong> ·
-                        Online Ads:{' '}
-                        <strong style={{ color: theme.textMain }}>{u.onlineAdCount}</strong> · Open
-                        Orders:{' '}
-                        <strong style={{ color: theme.textMain }}>{u.openOrderIds.length}</strong> ·
-                        Synced Rails:{' '}
-                        <strong style={{ color: '#34d399' }}>Instant UPI / IMPS</strong>
-                      </div>
                     </div>
-                  </div>
 
-                  {/* Actions buttons */}
-                  <div style={{ display: 'flex', gap: spacing.xs, alignItems: 'center' }}>
-                    {u.accountStatus === 'ACTIVE' ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          runAdminAction(() => {
-                            const updated = adminService.blockUser({
-                              adminId: 'admin-1',
-                              role,
-                              user: { ...u },
-                              reason: 'Manual velocity check',
-                            });
-                            setUsers((prev) => prev.map((x) => (x.id === u.id ? updated : x)));
-                            syncDevStatus(updated);
-                            return `Blocked @${u.walletName} (Manual velocity check). User app updated in real-time.`;
-                          })
-                        }
-                        style={{
-                          minHeight: 34,
-                          padding: '6px 14px',
-                          borderRadius: radii.sm,
-                          backgroundColor: 'rgba(244, 63, 94, 0.12)',
-                          color: '#fb7185',
-                          border: '1px solid rgba(244, 63, 94, 0.3)',
-                          fontWeight: 700,
-                          fontSize: 12,
-                          cursor: 'pointer',
-                        }}
+                    <dl className="admin-users__metrics">
+                      <div>
+                        <dt>Active sessions</dt>
+                        <dd>{user.activeSessionCount}</dd>
+                      </div>
+                      <div>
+                        <dt>Online ads</dt>
+                        <dd>{user.onlineAdCount}</dd>
+                      </div>
+                      <div>
+                        <dt>Open orders</dt>
+                        <dd>{user.openOrderIds.length}</dd>
+                      </div>
+                    </dl>
+
+                    {role === 'SUPER_ADMIN' && (
+                      <div
+                        className="admin-users__actions"
+                        role="group"
+                        aria-label={`Admin actions for @${user.walletName}`}
                       >
-                        Block Account
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          runAdminAction(() => {
-                            const updated = adminService.restoreUser({
-                              adminId: 'admin-1',
-                              role,
-                              user: { ...u },
-                              reason: 'Admin verified identity & VPA',
-                            });
-                            setUsers((prev) => prev.map((x) => (x.id === u.id ? updated : x)));
-                            syncDevStatus(updated);
-                            return `Restored @${u.walletName}. User app unblocked.`;
-                          })
-                        }
-                        style={{
-                          minHeight: 34,
-                          padding: '6px 14px',
-                          backgroundColor: theme.emeraldSoft,
-                          color: '#34d399',
-                          border: `1px solid ${theme.emeraldBorder}`,
-                          borderRadius: radii.sm,
-                          fontWeight: 700,
-                          fontSize: 12,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Restore Access
-                      </button>
+                        {user.accountStatus === 'ACTIVE' ? (
+                          <button
+                            type="button"
+                            className="admin-users__action admin-users__action--block"
+                            onClick={() =>
+                              runAdminAction(() => {
+                                const updated = adminService.blockUser({
+                                  adminId: 'admin-1',
+                                  role,
+                                  user: { ...user },
+                                  reason: 'Manual velocity check',
+                                });
+                                setUsers((previous) =>
+                                  previous.map((entry) => (entry.id === user.id ? updated : entry)),
+                                );
+                                syncDevStatus(updated);
+                                return `Blocked @${user.walletName} (Manual velocity check). User app updated in real-time.`;
+                              })
+                            }
+                          >
+                            Block account
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="admin-users__action admin-users__action--restore"
+                            onClick={() =>
+                              runAdminAction(() => {
+                                const updated = adminService.restoreUser({
+                                  adminId: 'admin-1',
+                                  role,
+                                  user: { ...user },
+                                  reason: 'Admin verified identity & VPA',
+                                });
+                                setUsers((previous) =>
+                                  previous.map((entry) => (entry.id === user.id ? updated : entry)),
+                                );
+                                syncDevStatus(updated);
+                                return `Restored @${user.walletName}. User app unblocked.`;
+                              })
+                            }
+                          >
+                            Restore access
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          className="admin-users__action admin-users__action--ban"
+                          onClick={() =>
+                            runAdminAction(() => {
+                              const result = adminService.banUser({
+                                adminId: 'admin-1',
+                                role,
+                                user: { ...user },
+                                reason: 'Policy violation',
+                                reauthVerified,
+                              });
+                              setUsers((previous) =>
+                                previous.map((entry) =>
+                                  entry.id === user.id ? result.user : entry,
+                                ),
+                              );
+                              syncDevStatus(result.user);
+                              return `Banned @${user.walletName}; cancelled active ads and moved ${result.disputedOrders.length} order(s) to DISPUTED.`;
+                            })
+                          }
+                        >
+                          Ban user
+                        </button>
+                      </div>
                     )}
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        runAdminAction(() => {
-                          const res = adminService.banUser({
-                            adminId: 'admin-1',
-                            role,
-                            user: { ...u },
-                            reason: 'Policy violation',
-                            reauthVerified,
-                          });
-                          setUsers((prev) => prev.map((x) => (x.id === u.id ? res.user : x)));
-                          syncDevStatus(res.user);
-                          return `Banned @${u.walletName}; cancelled active ads and moved ${res.disputedOrders.length} order(s) to DISPUTED.`;
-                        })
-                      }
-                      style={{
-                        minHeight: 34,
-                        padding: '6px 14px',
-                        backgroundColor: '#be123c',
-                        color: '#FFF',
-                        border: 'none',
-                        borderRadius: radii.sm,
-                        fontWeight: 700,
-                        fontSize: 12,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      Ban User
-                    </button>
-                  </div>
-                </div>
-              ))}
-          </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
         )}
 
         {/* ---------------- FEES & WALLET TAB ---------------- */}
@@ -1258,7 +750,7 @@ function AdminConsoleApp() {
                         width: 10,
                         height: 10,
                         borderRadius: '50%',
-                        backgroundColor: '#10b981',
+                        backgroundColor: theme.emerald,
                       }}
                     />
                     <span style={{ fontWeight: 700, color: theme.textMain }}>
@@ -1338,12 +830,12 @@ function AdminConsoleApp() {
                     })
                   }
                   style={{
-                    minHeight: 36,
+                    minHeight: 38,
                     padding: '8px 14px',
                     backgroundColor: theme.emerald,
-                    color: '#FFF',
-                    border: 'none',
-                    borderRadius: radii.sm,
+                    color: '#FFFFFF',
+                    border: '1px solid rgba(255, 255, 255, 0.14)',
+                    borderRadius: radii.md,
                     fontWeight: 700,
                     fontSize: 12,
                     cursor: 'pointer',
@@ -1374,14 +866,14 @@ function AdminConsoleApp() {
                         width: 10,
                         height: 10,
                         borderRadius: '50%',
-                        backgroundColor: '#38bdf8',
+                        backgroundColor: theme.blue,
                       }}
                     />
                     <span style={{ fontWeight: 700, color: theme.textMain }}>
                       USDC Fee Schedule
                     </span>
                   </div>
-                  <span style={{ fontSize: 11, color: '#38bdf8' }}>Polygon PoS Only</span>
+                  <span style={{ fontSize: 11, color: theme.blue }}>Polygon PoS Only</span>
                 </div>
 
                 <div style={{ display: 'flex', gap: 10 }}>
@@ -1452,12 +944,12 @@ function AdminConsoleApp() {
                     })
                   }
                   style={{
-                    minHeight: 36,
+                    minHeight: 38,
                     padding: '8px 14px',
-                    backgroundColor: '#0284c7',
-                    color: '#FFF',
-                    border: 'none',
-                    borderRadius: radii.sm,
+                    backgroundColor: theme.emeraldHover,
+                    color: '#FFFFFF',
+                    border: '1px solid rgba(255, 255, 255, 0.14)',
+                    borderRadius: radii.md,
                     fontWeight: 700,
                     fontSize: 12,
                     cursor: 'pointer',
@@ -1524,9 +1016,9 @@ function AdminConsoleApp() {
                     minHeight: 38,
                     padding: '8px 16px',
                     backgroundColor: theme.emerald,
-                    color: '#FFF',
-                    border: 'none',
-                    borderRadius: radii.sm,
+                    color: '#FFFFFF',
+                    border: '1px solid rgba(255, 255, 255, 0.14)',
+                    borderRadius: radii.md,
                     fontWeight: 700,
                     fontSize: 12,
                     cursor: 'pointer',
@@ -1539,1084 +1031,174 @@ function AdminConsoleApp() {
           </div>
         )}
 
-        
-
-        {/* ---------------- DISPUTES TAB ---------------- */}
         {activeNav === 'disputes' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div>
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: theme.textMain }}>
-                P2P Dispute & Arbitration Workbench
-              </h3>
-              <p style={{ margin: '3px 0 0', fontSize: 12, color: theme.textSecondary }}>
-                Inspect cryptographic evidence, bank UTR transfer slips, and resolve contested
-                orders.
-              </p>
-            </div>
-
-            <div
-              style={{
-                padding: 16,
-                borderRadius: 14,
-                backgroundColor: theme.surfaceElevated,
-                border: `1px solid ${theme.border}`,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 12,
-              }}
-            >
-              <div
-                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span
-                    style={{
-                      fontSize: 13,
-                      fontWeight: 700,
-                      color: '#38bdf8',
-                      fontFamily: typography.monoFamily,
-                    }}
-                  >
-                    #{dispute.id}
-                  </span>
-                  {dispute.status === 'AWAITING_ADMIN_DECISION' ? (
-                    <span
-                      style={{
-                        fontSize: 11,
-                        fontWeight: 700,
-                        color: '#fbbf24',
-                        backgroundColor: theme.amberSoft,
-                        padding: '2px 8px',
-                        borderRadius: 4,
-                      }}
-                    >
-                      AWAITING_ADMIN_DECISION
-                    </span>
-                  ) : dispute.status === 'RESOLVED_RELEASED' ? (
-                    <span
-                      style={{
-                        fontSize: 11,
-                        fontWeight: 700,
-                        color: '#34d399',
-                        backgroundColor: theme.emeraldSoft,
-                        padding: '2px 8px',
-                        borderRadius: 4,
-                        border: `1px solid ${theme.emeraldBorder}`,
-                      }}
-                    >
-                      RESOLVED • RELEASED TO BUYER
-                    </span>
-                  ) : (
-                    <span
-                      style={{
-                        fontSize: 11,
-                        fontWeight: 700,
-                        color: '#fb7185',
-                        backgroundColor: theme.roseSoft,
-                        padding: '2px 8px',
-                        borderRadius: 4,
-                        border: '1px solid rgba(244, 63, 94, 0.3)',
-                      }}
-                    >
-                      RESOLVED • REFUNDED TO SELLER
-                    </span>
-                  )}
-                </div>
-                <span style={{ fontSize: 11, color: theme.textMuted }}>
-                  Locked in Custody: {dispute.cryptoAmount.toFixed(2)} {dispute.asset}
-                </span>
-              </div>
-
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                  gap: 12,
-                  fontSize: 12,
-                }}
-              >
-                <div style={{ padding: 10, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.2)' }}>
-                  <span style={{ color: theme.textMuted }}>Buyer Claim:</span>
-                  <div style={{ color: '#f8fafc', fontWeight: 600, marginTop: 2 }}>
-                    {dispute.buyerClaim}
-                  </div>
-                  <div style={{ color: '#34d399', fontSize: 11 }}>UTR: {dispute.buyerUtr}</div>
-                  {dispute.evidenceFiles && dispute.evidenceFiles.length > 0 && (
-                    <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      <span style={{ fontSize: 10, color: '#94a3b8', fontWeight: 600 }}>
-                        Attached Proof ({dispute.evidenceFiles.length} in dispute-evidence):
-                      </span>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        {dispute.evidenceFiles.map((ev, i) => (
-                          <a
-                            key={i}
-                            href={ev.dataUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              padding: '4px 8px',
-                              borderRadius: 6,
-                              backgroundColor: 'rgba(52, 211, 153, 0.1)',
-                              border: '1px solid rgba(52, 211, 153, 0.25)',
-                              color: '#34d399',
-                              fontSize: 10,
-                              textDecoration: 'none',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            📎 {ev.name}
-                          </a>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-                <div style={{ padding: 10, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.2)' }}>
-                  <span style={{ color: theme.textMuted }}>Seller Claim:</span>
-                  <div style={{ color: '#f8fafc', fontWeight: 600, marginTop: 2 }}>
-                    {dispute.sellerClaim}
-                  </div>
-                  <div style={{ color: '#fb7185', fontSize: 11 }}>{dispute.sellerEvidence}</div>
-                </div>
-              </div>
-
-              {/* Embedded Live Audit Panel (Read-Only Chat & Evidence for Disputed Order) */}
-              <div
-                style={{
-                  marginTop: 12,
-                  marginBottom: 12,
-                  borderRadius: 10,
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
-                  backgroundColor: 'rgba(0, 0, 0, 0.35)',
-                  overflow: 'hidden',
-                }}
-              >
-                {/* Header bar */}
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '8px 12px',
-                    borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
-                    backgroundColor: 'rgba(255, 255, 255, 0.02)',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 12.5, fontWeight: 700, color: '#f8fafc' }}>
-                      💬 Order Live Chat & Evidence Transcript
-                    </span>
-                    <span
-                      style={{
-                        fontSize: 10,
-                        fontWeight: 700,
-                        letterSpacing: '0.04em',
-                        color: '#38bdf8',
-                        backgroundColor: 'rgba(56, 189, 248, 0.12)',
-                        border: '1px solid rgba(56, 189, 248, 0.3)',
-                        padding: '2px 7px',
-                        borderRadius: 4,
-                      }}
-                    >
-                      🔒 READ-ONLY AUDIT MODE
-                    </span>
-                    <span style={{ fontSize: 11, color: theme.textMuted }}>
-                      ({dispute.chatHistory?.length || 0} messages)
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowChatAudit(!showChatAudit)}
-                    style={{
-                      background: 'none',
-                      border: '1px solid rgba(255, 255, 255, 0.12)',
-                      borderRadius: 4,
-                      color: theme.textMuted,
-                      padding: '3px 8px',
-                      fontSize: 11,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {showChatAudit ? 'Hide Transcript ▲' : 'Show Transcript ▼'}
-                  </button>
-                </div>
-
-                {/* Chat message stream */}
-                {showChatAudit && (
-                  <div
-                    style={{
-                      maxHeight: 250,
-                      overflowY: 'auto',
-                      padding: 12,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 8,
-                    }}
-                  >
-                    {dispute.chatHistory && dispute.chatHistory.length > 0 ? (
-                      dispute.chatHistory.map((msg, index) => {
-                        const isSystem = msg.sender === 'system';
-                        const isSupport = msg.sender === 'support';
-                        const isBuyer = msg.sender === 'buyer';
-                        const isSeller = msg.sender === 'seller';
-
-                        if (isSystem) {
-                          return (
-                            <div
-                              key={msg.id || index}
-                              style={{
-                                textAlign: 'center',
-                                margin: '3px 0',
-                              }}
-                            >
-                              <span
-                                style={{
-                                  display: 'inline-block',
-                                  fontSize: 10,
-                                  color: '#94a3b8',
-                                  backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                                  border: '1px solid rgba(255, 255, 255, 0.08)',
-                                  borderRadius: 12,
-                                  padding: '2px 10px',
-                                  maxWidth: '85%',
-                                }}
-                              >
-                                {msg.text}
-                              </span>
-                              {msg.evidenceList && msg.evidenceList.length > 0 && (
-                                <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
-                                  {msg.evidenceList.map((ev, i) => (
-                                    <button
-                                      key={i}
-                                      type="button"
-                                      onClick={() => setPreviewAttachmentUrl({ name: ev.name, url: ev.dataUrl })}
-                                      style={{
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: 4,
-                                        fontSize: 10,
-                                        color: '#34d399',
-                                        background: 'rgba(52, 211, 153, 0.1)',
-                                        border: '1px solid rgba(52, 211, 153, 0.3)',
-                                        borderRadius: 6,
-                                        padding: '2px 8px',
-                                        cursor: 'pointer',
-                                      }}
-                                    >
-                                      📎 {ev.name}
-                                    </button>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        }
-
-                        let badgeColor = '#94a3b8';
-                        let badgeBg = 'rgba(148, 163, 184, 0.15)';
-                        let roleLabel = 'USER';
-
-                        if (isBuyer) {
-                          badgeColor = '#34d399';
-                          badgeBg = 'rgba(52, 211, 153, 0.15)';
-                          roleLabel = 'BUYER';
-                        } else if (isSeller) {
-                          badgeColor = '#fbbf24';
-                          badgeBg = 'rgba(251, 191, 36, 0.15)';
-                          roleLabel = 'SELLER';
-                        } else if (isSupport) {
-                          badgeColor = '#60a5fa';
-                          badgeBg = 'rgba(96, 165, 250, 0.15)';
-                          roleLabel = 'SUPPORT';
-                        }
-
-                        return (
-                          <div
-                            key={msg.id || index}
-                            style={{
-                              padding: '8px 10px',
-                              borderRadius: 8,
-                              backgroundColor: isSupport
-                                ? 'rgba(59, 130, 246, 0.08)'
-                                : isBuyer
-                                ? 'rgba(16, 185, 129, 0.06)'
-                                : 'rgba(255, 255, 255, 0.03)',
-                              border: `1px solid ${
-                                isSupport
-                                  ? 'rgba(59, 130, 246, 0.2)'
-                                  : isBuyer
-                                  ? 'rgba(16, 185, 129, 0.2)'
-                                  : 'rgba(255, 255, 255, 0.06)'
-                              }`,
-                            }}
-                          >
-                            <div
-                              style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                fontSize: 10,
-                                marginBottom: 3,
-                              }}
-                            >
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                <span
-                                  style={{
-                                    fontSize: 9,
-                                    fontWeight: 800,
-                                    color: badgeColor,
-                                    backgroundColor: badgeBg,
-                                    padding: '1px 5px',
-                                    borderRadius: 3,
-                                  }}
-                                >
-                                  {roleLabel}
-                                </span>
-                                <span style={{ fontWeight: 600, color: '#f8fafc' }}>{msg.senderName}</span>
-                              </div>
-                              <span style={{ color: theme.textMuted }}>{msg.timestamp}</span>
-                            </div>
-                            <div style={{ fontSize: 11.5, color: '#e2e8f0', lineHeight: 1.4 }}>{msg.text}</div>
-
-                            {/* Proof Attachments inside chat */}
-                            {(msg.isProofAttachment || (msg.evidenceList && msg.evidenceList.length > 0)) && (
-                              <div style={{ marginTop: 6, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                                {msg.attachmentName && !msg.evidenceList && (
-                                  <span
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: 4,
-                                      fontSize: 10,
-                                      color: '#34d399',
-                                      background: 'rgba(52, 211, 153, 0.1)',
-                                      border: '1px solid rgba(52, 211, 153, 0.3)',
-                                      borderRadius: 6,
-                                      padding: '2px 8px',
-                                    }}
-                                  >
-                                    📎 {msg.attachmentName}
-                                  </span>
-                                )}
-                                {msg.evidenceList?.map((ev, i) => (
-                                  <button
-                                    key={i}
-                                    type="button"
-                                    onClick={() => setPreviewAttachmentUrl({ name: ev.name, url: ev.dataUrl })}
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: 4,
-                                      fontSize: 10,
-                                      color: '#34d399',
-                                      background: 'rgba(52, 211, 153, 0.1)',
-                                      border: '1px solid rgba(52, 211, 153, 0.3)',
-                                      borderRadius: 6,
-                                      padding: '2px 8px',
-                                      cursor: 'pointer',
-                                    }}
-                                  >
-                                    📎 {ev.name} (View Proof)
-                                  </button>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })
-                    ) : (
-                      <div style={{ textAlign: 'center', padding: 16, color: theme.textMuted, fontSize: 11 }}>
-                        No chat messages logged for this order.
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Two-Way Official Admin Reply Console */}
-                <div
-                  style={{
-                    padding: '10px 12px',
-                    borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-                    backgroundColor: 'rgba(0, 0, 0, 0.45)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 8,
-                  }}
-                >
-                  {/* Role Switcher & Quick Response Chips */}
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      flexWrap: 'wrap',
-                      gap: 8,
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <span style={{ fontSize: 10, color: '#94a3b8', fontWeight: 600 }}>Reply as:</span>
-                      <button
-                        type="button"
-                        onClick={() => setAdminReplyRole('support_admin')}
-                        style={{
-                          padding: '3px 8px',
-                          borderRadius: 6,
-                          fontSize: 10,
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          backgroundColor:
-                            adminReplyRole === 'support_admin' ? 'rgba(56, 189, 248, 0.2)' : 'transparent',
-                          color: adminReplyRole === 'support_admin' ? '#38bdf8' : '#64748b',
-                          border: `1px solid ${
-                            adminReplyRole === 'support_admin' ? 'rgba(56, 189, 248, 0.4)' : 'rgba(255, 255, 255, 0.08)'
-                          }`,
-                        }}
-                      >
-                        🎧 SUPPORT ADMIN
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setAdminReplyRole('super_admin')}
-                        style={{
-                          padding: '3px 8px',
-                          borderRadius: 6,
-                          fontSize: 10,
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          backgroundColor:
-                            adminReplyRole === 'super_admin' ? 'rgba(244, 63, 94, 0.2)' : 'transparent',
-                          color: adminReplyRole === 'super_admin' ? '#fb7185' : '#64748b',
-                          border: `1px solid ${
-                            adminReplyRole === 'super_admin' ? 'rgba(244, 63, 94, 0.4)' : 'rgba(255, 255, 255, 0.08)'
-                          }`,
-                        }}
-                      >
-                        👑 SUPER ADMIN
-                      </button>
-                    </div>
-
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      {[
-                        'Request bank statement showing UTR',
-                        'Investigating with banking node',
-                        'Payment matched, release imminent',
-                      ].map((chip) => (
-                        <button
-                          key={chip}
-                          type="button"
-                          onClick={() => handleSendAdminReply(chip)}
-                          style={{
-                            padding: '2px 7px',
-                            borderRadius: 4,
-                            fontSize: 9.5,
-                            backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                            border: '1px solid rgba(255, 255, 255, 0.1)',
-                            color: '#94a3b8',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          + {chip}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Input form */}
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      handleSendAdminReply();
-                    }}
-                    style={{ display: 'flex', gap: 8 }}
-                  >
-                    <input
-                      type="text"
-                      placeholder={`Send official ${
-                        adminReplyRole === 'super_admin' ? 'Super Admin' : 'Support Admin'
-                      } instruction to buyer and seller...`}
-                      value={adminReplyText}
-                      onChange={(e) => setAdminReplyText(e.target.value)}
-                      style={{
-                        flex: 1,
-                        padding: '7px 12px',
-                        borderRadius: 8,
-                        backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                        border: '1px solid rgba(255, 255, 255, 0.12)',
-                        color: '#f8fafc',
-                        fontSize: 11.5,
-                        outline: 'none',
-                      }}
-                    />
-                    <button
-                      type="submit"
-                      disabled={!adminReplyText.trim()}
-                      style={{
-                        padding: '7px 14px',
-                        borderRadius: 8,
-                        backgroundColor:
-                          adminReplyRole === 'super_admin' ? '#e11d48' : '#0284c7',
-                        color: '#ffffff',
-                        border: 'none',
-                        fontWeight: 700,
-                        fontSize: 11,
-                        cursor: adminReplyText.trim() ? 'pointer' : 'default',
-                        opacity: adminReplyText.trim() ? 1 : 0.5,
-                        boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
-                      }}
-                    >
-                      Send as {adminReplyRole === 'super_admin' ? 'Super Admin' : 'Support Admin'}
-                    </button>
-                  </form>
-                </div>
-              </div>
-
-              {dispute.status === 'AWAITING_ADMIN_DECISION' ? (
-                <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
-                  <button
-                    type="button"
-                    onClick={handleResolveReleaseToBuyer}
-                    style={{
-                      padding: '8px 14px',
-                      borderRadius: radii.sm,
-                      backgroundColor: theme.emerald,
-                      color: '#FFF',
-                      border: 'none',
-                      fontWeight: 700,
-                      fontSize: 12,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Release Crypto to Buyer
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleResolveRefundToSeller}
-                    style={{
-                      padding: '8px 14px',
-                      borderRadius: radii.sm,
-                      backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                      color: '#FFF',
-                      border: `1px solid ${theme.border}`,
-                      fontWeight: 700,
-                      fontSize: 12,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Refund Crypto to Seller
-                  </button>
-                </div>
-              ) : (
-                <div
-                  style={{
-                    marginTop: 6,
-                    padding: 12,
-                    borderRadius: 8,
-                    backgroundColor:
-                      dispute.status === 'RESOLVED_RELEASED' ? theme.emeraldSoft : theme.roseSoft,
-                    border: `1px solid ${
-                      dispute.status === 'RESOLVED_RELEASED'
-                        ? theme.emeraldBorder
-                        : 'rgba(244, 63, 94, 0.3)'
-                    }`,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 6,
-                  }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 700,
-                        color: dispute.status === 'RESOLVED_RELEASED' ? '#34d399' : '#fb7185',
-                      }}
-                    >
-                      {dispute.status === 'RESOLVED_RELEASED'
-                        ? '✓ Arbitration Executed: Funds Released to Buyer'
-                        : '✕ Arbitration Executed: Crypto Refunded to Seller'}
-                    </span>
-                    {dispute.resolvedAt && (
-                      <span style={{ fontSize: 11, color: theme.textMuted }}>
-                        Resolved at {dispute.resolvedAt}
-                      </span>
-                    )}
-                  </div>
-                  <p style={{ margin: 0, fontSize: 11, color: theme.textSecondary }}>
-                    {dispute.resolutionReason}
-                  </p>
-                  <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-                    <button
-                      type="button"
-                      onClick={handleResetDispute}
-                      style={{
-                        padding: '4px 10px',
-                        borderRadius: radii.sm,
-                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                        color: theme.textSecondary,
-                        border: `1px solid ${theme.border}`,
-                        fontSize: 11,
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      Reset / Re-arbitrate
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+          <AdminDisputes
+            client={session.client}
+            role={role}
+            initialSelectedId={selectedDisputeId}
+            onQueueChanged={refreshDashboardDisputes}
+          />
         )}
-
-        
 
         {/* ---------------- LIVE SUPPORT DESK TAB ---------------- */}
         {activeNav === 'support' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {/* Header */}
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: theme.textMain, display: 'flex', alignItems: 'center', gap: 8 }}>
-                  🎧 24/7 Live Support & Mediation Desk
-                </h3>
-                <span
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 700,
-                    color: '#34d399',
-                    backgroundColor: 'rgba(52, 211, 153, 0.1)',
-                    border: '1px solid rgba(52, 211, 153, 0.25)',
-                    padding: '3px 10px',
-                    borderRadius: radii.sm,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                  }}
-                >
-                  <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#34d399' }} />
-                  Live Support Queue Active
-                </span>
+          <section className="admin-support" aria-labelledby="admin-support-title">
+            <header className="admin-support__heading">
+              <div>
+                <h2 id="admin-support-title">Live Support</h2>
+                <p>
+                  Respond to trader inquiries and review order details.
+                </p>
               </div>
-              <p style={{ margin: '3px 0 0', fontSize: 12, color: theme.textSecondary }}>
-                Direct, real-time manual two-way chat with platform users, dispute appealers, and verified merchants.
-              </p>
-            </div>
+            </header>
 
-            {/* Support Workspace Split Layout */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'minmax(280px, 320px) 1fr',
-                gap: 16,
-                minHeight: 520,
-              }}
-            >
-              {/* Left Column: Active User Session & Details */}
-              <div
-                style={{
-                  borderRadius: radii.md,
-                  border: `1px solid ${theme.border}`,
-                  backgroundColor: theme.surface,
-                  padding: 16,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 14,
-                }}
-              >
-                <div style={{ borderBottom: `1px solid ${theme.border}`, paddingBottom: 10 }}>
-                  <span style={{ fontSize: 11, fontWeight: 700, color: theme.textMuted, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Active User Session
-                  </span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
-                    <div
-                      style={{
-                        width: 38,
-                        height: 38,
-                        borderRadius: radii.sm,
-                        backgroundColor: 'rgba(52, 211, 153, 0.15)',
-                        border: '1px solid rgba(52, 211, 153, 0.3)',
-                        color: '#34d399',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontWeight: 800,
-                        fontSize: 16,
-                      }}
-                    >
+            <div className="admin-support__workspace">
+              <aside className="admin-support__context" aria-label="Customer and order details">
+                <header className="admin-support__context-heading">
+                  <div className="admin-support__customer">
+                    <span className="admin-support__avatar" aria-hidden="true">
                       C
-                    </div>
+                    </span>
                     <div>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: theme.textMain }}>
-                        @crow_trader
-                      </div>
-                      <span style={{ fontSize: 11, color: '#38bdf8' }}>Verified Tier-2 User</span>
+                      <strong>@crow_trader</strong>
+                      <span>Verified Tier-2 user</span>
                     </div>
                   </div>
-                </div>
+                </header>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 11.5 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 8px', borderRadius: 6, backgroundColor: 'rgba(0,0,0,0.2)' }}>
-                    <span style={{ color: theme.textMuted }}>Connected Order:</span>
-                    <span style={{ fontWeight: 700, color: '#34d399', fontFamily: 'monospace' }}>ORD-3600</span>
+                <dl className="admin-support__details">
+                  <div>
+                    <dt>Connected order</dt>
+                    <dd>ORD-3600</dd>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 8px', borderRadius: 6, backgroundColor: 'rgba(0,0,0,0.2)' }}>
-                    <span style={{ color: theme.textMuted }}>Contested Value:</span>
-                    <span style={{ fontWeight: 700, color: theme.textMain }}>₹22,362.50 (250 USDT)</span>
+                  <div>
+                    <dt>Contested value</dt>
+                    <dd>₹22,362.50 · 250 USDT</dd>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 8px', borderRadius: 6, backgroundColor: 'rgba(0,0,0,0.2)' }}>
-                    <span style={{ color: theme.textMuted }}>Escrow Status:</span>
-                    <span style={{ fontWeight: 700, color: '#fbbf24' }}>CUSTODY LOCKED</span>
+                  <div>
+                    <dt>Escrow status</dt>
+                    <dd className="admin-support__locked">Custody locked</dd>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 8px', borderRadius: 6, backgroundColor: 'rgba(0,0,0,0.2)' }}>
-                    <span style={{ color: theme.textMuted }}>Declared UTR:</span>
-                    <span style={{ fontWeight: 700, color: '#34d399', fontFamily: 'monospace' }}>428901847192</span>
+                  <div>
+                    <dt>Declared UTR</dt>
+                    <dd>428901847192</dd>
                   </div>
-                </div>
+                </dl>
 
-                <div style={{ borderTop: `1px solid ${theme.border}`, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <span style={{ fontSize: 10, color: theme.textMuted, fontWeight: 600 }}>Quick Arbitration Links:</span>
-                  <button
-                    type="button"
-                    onClick={() => setActiveNav('disputes')}
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: radii.sm,
-                      backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                      border: `1px solid ${theme.border}`,
-                      color: theme.textSecondary,
-                      fontSize: 11,
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                    }}
-                  >
-                    ⚖️ Open Dispute Arbitration Workbench →
+                <nav className="admin-support__shortcuts" aria-label="Support shortcuts">
+                  <button type="button" onClick={() => setActiveNav('disputes')}>
+                    Open disputes <span aria-hidden="true">↗</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveNav('users')}
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: radii.sm,
-                      backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                      border: `1px solid ${theme.border}`,
-                      color: theme.textSecondary,
-                      fontSize: 11,
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                    }}
-                  >
-                    👤 View Account & KYC Profile →
+                  <button type="button" onClick={() => setActiveNav('users')}>
+                    Browse users <span aria-hidden="true">↗</span>
                   </button>
-                </div>
-              </div>
+                </nav>
+              </aside>
 
-              {/* Right Column: Live Chat Stream & Manual Reply Console */}
-              <div
-                style={{
-                  borderRadius: radii.md,
-                  border: `1px solid ${theme.border}`,
-                  backgroundColor: theme.surface,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  overflow: 'hidden',
-                }}
-              >
-                {/* Chat Header */}
-                <div
-                  style={{
-                    padding: '10px 16px',
-                    borderBottom: `1px solid ${theme.border}`,
-                    backgroundColor: 'rgba(0, 0, 0, 0.3)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: theme.textMain }}>
-                      Live Support Conversation
-                    </span>
-                    <span style={{ fontSize: 10, color: '#94a3b8' }}>
-                      ({supportDeskMessages.length} messages)
-                    </span>
+              <section className="admin-support__chat" aria-label="Support conversation">
+                <header className="admin-support__chat-heading">
+                  <div>
+                    <h3>Conversation</h3>
+                    <p>Customer conversation</p>
                   </div>
+                  <span className="admin-support__message-count">
+                    {supportDeskMessages.length} messages
+                  </span>
+                </header>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span
-                      style={{
-                        fontSize: 9.5,
-                        fontWeight: 700,
-                        backgroundColor: 'rgba(244, 63, 94, 0.15)',
-                        border: '1px solid rgba(244, 63, 94, 0.3)',
-                        color: '#fb7185',
-                        padding: '2px 6px',
-                        borderRadius: 4,
-                      }}
-                    >
-                      👑 SUPER ADMIN
-                    </span>
-                    <span
-                      style={{
-                        fontSize: 9.5,
-                        fontWeight: 700,
-                        backgroundColor: 'rgba(56, 189, 248, 0.15)',
-                        border: '1px solid rgba(56, 189, 248, 0.3)',
-                        color: '#38bdf8',
-                        padding: '2px 6px',
-                        borderRadius: 4,
-                      }}
-                    >
-                      🎧 SUPPORT ADMIN
-                    </span>
-                  </div>
-                </div>
-
-                {/* Messages Stream */}
                 <div
-                  style={{
-                    flex: 1,
-                    maxHeight: 380,
-                    overflowY: 'auto',
-                    padding: 16,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 10,
-                    backgroundColor: 'rgba(0, 0, 0, 0.15)',
-                  }}
+                  className="admin-support__messages"
+                  role="log"
+                  aria-live="polite"
+                  aria-label="Conversation messages"
                 >
                   {supportDeskMessages.map((msg, index) => {
                     const isSuper = msg.sender === 'super_admin';
-                    const isSupport = msg.sender === 'support_admin';
+                    const isAdmin = isSuper || msg.sender === 'support_admin';
                     const isSystem = msg.sender === 'system';
 
                     if (isSystem) {
                       return (
-                        <div key={msg.id || index} style={{ textAlign: 'center', margin: '4px 0' }}>
-                          <span
-                            style={{
-                              fontSize: 10,
-                              color: theme.textMuted,
-                              backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                              border: '1px solid rgba(255, 255, 255, 0.08)',
-                              borderRadius: 12,
-                              padding: '2px 10px',
-                            }}
-                          >
-                            {msg.text}
-                          </span>
+                        <div className="admin-support__system-message" key={msg.id || index}>
+                          <span>{msg.text}</span>
                         </div>
                       );
                     }
 
                     return (
-                      <div
+                      <article
                         key={msg.id || index}
-                        style={{
-                          padding: '10px 12px',
-                          borderRadius: radii.sm,
-                          backgroundColor: isSuper
-                            ? 'rgba(244, 63, 94, 0.08)'
-                            : isSupport
-                            ? 'rgba(56, 189, 248, 0.08)'
-                            : 'rgba(16, 185, 129, 0.08)',
-                          border: `1px solid ${
-                            isSuper
-                              ? 'rgba(244, 63, 94, 0.25)'
-                              : isSupport
-                              ? 'rgba(56, 189, 248, 0.25)'
-                              : 'rgba(16, 185, 129, 0.25)'
-                          }`,
-                        }}
+                        className={`admin-support__message ${isAdmin ? 'admin-support__message--admin' : ''}`}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 10, marginBottom: 4 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <span
-                              style={{
-                                fontSize: 9,
-                                fontWeight: 800,
-                                color: isSuper ? '#fb7185' : isSupport ? '#38bdf8' : '#34d399',
-                                backgroundColor: isSuper
-                                  ? 'rgba(244, 63, 94, 0.2)'
-                                  : isSupport
-                                  ? 'rgba(56, 189, 248, 0.2)'
-                                  : 'rgba(52, 211, 153, 0.2)',
-                                padding: '1px 5px',
-                                borderRadius: 3,
-                              }}
-                            >
-                              {msg.roleBadge || (isSuper ? 'SUPER ADMIN' : isSupport ? 'SUPPORT ADMIN' : 'BUYER')}
+                        <header>
+                          <div className="admin-support__message-sender">
+                            <span className="admin-support__role">
+                              {msg.roleBadge ||
+                                (isSuper ? 'SUPER ADMIN' : isAdmin ? 'SUPPORT ADMIN' : 'BUYER')}
                             </span>
-                            <span style={{ fontWeight: 600, color: theme.textMain }}>{msg.senderName}</span>
+                            <strong>{msg.senderName}</strong>
                           </div>
-                          <span style={{ color: theme.textMuted }}>{msg.timestamp}</span>
-                        </div>
-                        <div style={{ fontSize: 12, color: '#f8fafc', lineHeight: 1.4 }}>{msg.text}</div>
+                          <time>{msg.timestamp}</time>
+                        </header>
+                        <p>{msg.text}</p>
                         {msg.attachmentName && (
-                          <div style={{ marginTop: 6 }}>
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                                fontSize: 10,
-                                color: '#34d399',
-                                backgroundColor: 'rgba(52, 211, 153, 0.1)',
-                                border: '1px solid rgba(52, 211, 153, 0.25)',
-                                padding: '3px 8px',
-                                borderRadius: 6,
-                              }}
-                            >
-                              📎 {msg.attachmentName}
-                            </span>
-                          </div>
+                          <span className="admin-support__attachment">
+                            <span aria-hidden="true">↗</span> {msg.attachmentName}
+                          </span>
                         )}
-                      </div>
+                      </article>
                     );
                   })}
                 </div>
 
-                {/* Manual Reply Console */}
-                <div
-                  style={{
-                    padding: '12px 16px',
-                    borderTop: `1px solid ${theme.border}`,
-                    backgroundColor: 'rgba(0, 0, 0, 0.4)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 8,
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <span style={{ fontSize: 10.5, color: '#94a3b8', fontWeight: 600 }}>Reply as:</span>
-                      <button
-                        type="button"
-                        onClick={() => setSupportDeskRole('support_admin')}
-                        style={{
-                          padding: '3px 9px',
-                          borderRadius: 6,
-                          fontSize: 10,
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          backgroundColor:
-                            supportDeskRole === 'support_admin' ? 'rgba(56, 189, 248, 0.2)' : 'transparent',
-                          color: supportDeskRole === 'support_admin' ? '#38bdf8' : '#64748b',
-                          border: `1px solid ${
-                            supportDeskRole === 'support_admin' ? 'rgba(56, 189, 248, 0.4)' : 'rgba(255, 255, 255, 0.08)'
-                          }`,
-                        }}
-                      >
-                        🎧 SUPPORT ADMIN
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSupportDeskRole('super_admin')}
-                        style={{
-                          padding: '3px 9px',
-                          borderRadius: 6,
-                          fontSize: 10,
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          backgroundColor:
-                            supportDeskRole === 'super_admin' ? 'rgba(244, 63, 94, 0.2)' : 'transparent',
-                          color: supportDeskRole === 'super_admin' ? '#fb7185' : '#64748b',
-                          border: `1px solid ${
-                            supportDeskRole === 'super_admin' ? 'rgba(244, 63, 94, 0.4)' : 'rgba(255, 255, 255, 0.08)'
-                          }`,
-                        }}
-                      >
-                        👑 SUPER ADMIN
-                      </button>
-                    </div>
-
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <footer className="admin-support__composer">
+                  <div className="admin-support__reply-tools">
+                    <span className="admin-support__replying-as">
+                      Replying as{' '}
+                      {supportDeskRole === 'super_admin' ? 'Super Admin' : 'Support Admin'}
+                    </span>
+                    <div className="admin-support__quick-replies" aria-label="Quick replies">
                       {[
                         'Please upload bank statement slip',
                         'Transaction being verified with bank',
                         'Dispute resolved. Release approved',
-                      ].map((chip) => (
+                      ].map((reply) => (
                         <button
-                          key={chip}
+                          key={reply}
                           type="button"
-                          onClick={() => handleSendSupportDeskReply(chip)}
-                          style={{
-                            padding: '2px 8px',
-                            borderRadius: 4,
-                            fontSize: 9.5,
-                            backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                            border: '1px solid rgba(255, 255, 255, 0.1)',
-                            color: '#94a3b8',
-                            cursor: 'pointer',
-                          }}
+                          onClick={() => handleSendSupportDeskReply(reply)}
                         >
-                          + {chip}
+                          {reply}
                         </button>
                       ))}
                     </div>
                   </div>
 
-                  {/* Manual Text Input */}
                   <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
+                    className="admin-support__form"
+                    onSubmit={(event) => {
+                      event.preventDefault();
                       handleSendSupportDeskReply();
                     }}
-                    style={{ display: 'flex', gap: 8 }}
                   >
+                    <label className="admin-support__sr-only" htmlFor="admin-support-reply">
+                      Write a support reply
+                    </label>
                     <input
+                      id="admin-support-reply"
                       type="text"
-                      placeholder={`Type manual ${
-                        supportDeskRole === 'super_admin' ? 'Super Admin' : 'Support Admin'
-                      } message to @crow_trader...`}
+                      placeholder="Write a reply..."
                       value={supportDeskInput}
-                      onChange={(e) => setSupportDeskInput(e.target.value)}
-                      style={{
-                        flex: 1,
-                        padding: '8px 12px',
-                        borderRadius: radii.sm,
-                        backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                        border: '1px solid rgba(255, 255, 255, 0.12)',
-                        color: '#f8fafc',
-                        fontSize: 12,
-                        outline: 'none',
-                      }}
+                      onChange={(event) => setSupportDeskInput(event.target.value)}
                     />
-                    <button
-                      type="submit"
-                      disabled={!supportDeskInput.trim()}
-                      style={{
-                        padding: '8px 16px',
-                        borderRadius: radii.sm,
-                        backgroundColor:
-                          supportDeskRole === 'super_admin' ? '#e11d48' : '#0284c7',
-                        color: '#ffffff',
-                        border: 'none',
-                        fontWeight: 700,
-                        fontSize: 11,
-                        cursor: supportDeskInput.trim() ? 'pointer' : 'default',
-                        opacity: supportDeskInput.trim() ? 1 : 0.5,
-                        boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
-                      }}
-                    >
-                      Send Message
+                    <button type="submit" disabled={!supportDeskInput.trim()}>
+                      Send reply <span aria-hidden="true">↗</span>
                     </button>
                   </form>
-                </div>
-              </div>
+                </footer>
+              </section>
             </div>
-          </div>
+          </section>
         )}
 
         {/* ---------------- RECONCILIATION TAB ---------------- */}
@@ -2649,9 +1231,6 @@ function AdminConsoleApp() {
                 <span style={{ fontWeight: 700, color: theme.textMain }}>
                   Ledger Audit Engine (ADR-0004)
                 </span>
-                <span style={{ fontSize: 11, color: '#34d399', fontWeight: 700 }}>
-                  Continuous Check: ACTIVE
-                </span>
               </div>
 
               <button
@@ -2663,12 +1242,12 @@ function AdminConsoleApp() {
                 }
                 style={{
                   alignSelf: 'flex-start',
-                  minHeight: 36,
+                  minHeight: 38,
                   padding: '8px 16px',
                   backgroundColor: theme.emerald,
-                  color: '#FFF',
-                  border: 'none',
-                  borderRadius: radii.sm,
+                  color: '#FFFFFF',
+                  border: '1px solid rgba(255, 255, 255, 0.14)',
+                  borderRadius: radii.md,
                   fontWeight: 700,
                   fontSize: 12,
                   cursor: 'pointer',
@@ -2681,10 +1260,10 @@ function AdminConsoleApp() {
                 <div
                   style={{
                     padding: 12,
-                    borderRadius: 8,
-                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    borderRadius: 10,
+                    backgroundColor: theme.emeraldSoft,
                     border: `1px solid ${theme.emeraldBorder}`,
-                    color: '#34d399',
+                    color: theme.blue,
                     fontSize: 12,
                     lineHeight: 1.5,
                   }}
@@ -2695,8 +1274,6 @@ function AdminConsoleApp() {
             </div>
           </div>
         )}
-
-        
 
         {/* ---------------- AUDIT LOGS TAB ---------------- */}
         {activeNav === 'audit' && (
@@ -2748,7 +1325,7 @@ function AdminConsoleApp() {
                       <span
                         style={{
                           fontWeight: 700,
-                          color: '#38bdf8',
+                          color: theme.blue,
                           marginRight: 8,
                         }}
                       >
@@ -2761,7 +1338,7 @@ function AdminConsoleApp() {
                       <span style={{ color: theme.textMuted, marginLeft: 8 }}>
                         → Target: <strong style={{ color: theme.textMain }}>{log.targetId}</strong>
                       </span>
-                      <div style={{ color: '#94a3b8', fontSize: 11, marginTop: 3 }}>
+                      <div style={{ color: theme.textSecondary, fontSize: 11, marginTop: 3 }}>
                         Reason: {log.reason}
                       </div>
                     </div>
@@ -2781,222 +1358,129 @@ function AdminConsoleApp() {
           </div>
         )}
 
-        
-
         {/* ---------------- SETTINGS TAB ---------------- */}
         {activeNav === 'settings' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div>
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: theme.textMain }}>
-                Platform Governance & Emergency Controls
-              </h3>
-              <p style={{ margin: '3px 0 0', fontSize: 12, color: theme.textSecondary }}>
-                Configure global maintenance mode, broadcast announcements, and minimum client build
-                versions.
-              </p>
-            </div>
+          <section className="admin-settings" aria-labelledby="admin-settings-title">
+            <header className="admin-settings__heading">
+              <h2 id="admin-settings-title">Platform controls</h2>
+              <p>Manage availability, customer announcements, and client requirements.</p>
+            </header>
 
-            <div
-              style={{
-                padding: 16,
-                borderRadius: 14,
-                backgroundColor: theme.surfaceElevated,
-                border: `1px solid ${theme.border}`,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 14,
-              }}
-            >
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  cursor: 'pointer',
-                  fontSize: 13,
-                  color: theme.textMain,
-                  fontWeight: 600,
-                }}
-              >
+            <div className="admin-settings__panel">
+              <label className="admin-settings__maintenance" htmlFor="maintenance-mode">
+                <span className="admin-settings__maintenance-copy">
+                  <strong>Maintenance mode</strong>
+                  <span>Pause new order placement while service work is underway.</span>
+                </span>
                 <input
+                  id="maintenance-mode"
                   type="checkbox"
                   checked={maintenanceMode}
                   onChange={(e) => setMaintenanceMode(e.target.checked)}
-                  style={{ width: 18, height: 18, accentColor: '#10b981' }}
                 />
-                Global Maintenance Mode (Freezes New Order Placement)
               </label>
 
-              <div>
-                <label
-                  style={{
-                    fontSize: 11,
-                    color: theme.textSecondary,
-                    display: 'block',
-                    marginBottom: 4,
-                  }}
-                >
-                  Announcement Banner (Broadcast to Web & Mobile Apps)
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Scheduled banking rail maintenance on ICICI IMPS from 2 AM - 3 AM IST"
-                  value={bannerText}
-                  onChange={(e) => setBannerText(e.target.value)}
-                  style={{
-                    width: '100%',
-                    minHeight: 38,
-                    padding: '8px 12px',
-                    borderRadius: 6,
-                    boxSizing: 'border-box',
-                  }}
-                />
+              <div className="admin-settings__fields">
+                <div className="admin-settings__field">
+                  <label htmlFor="announcement-banner">Announcement banner</label>
+                  <p>Shown to customers across the web and mobile apps.</p>
+                  <textarea
+                    id="announcement-banner"
+                    rows={3}
+                    placeholder="Write an announcement for customers"
+                    value={bannerText}
+                    onChange={(e) => setBannerText(e.target.value)}
+                  />
+                </div>
+
+                <div className="admin-settings__field">
+                  <label htmlFor="minimum-client-version">Minimum client version</label>
+                  <p>Clients below this version will be asked to update.</p>
+                  <input
+                    id="minimum-client-version"
+                    type="text"
+                    value={minAppVersion}
+                    onChange={(e) => setMinAppVersion(e.target.value)}
+                  />
+                </div>
               </div>
 
-              <div>
-                <label
-                  style={{
-                    fontSize: 11,
-                    color: theme.textSecondary,
-                    display: 'block',
-                    marginBottom: 4,
-                  }}
+              <div className="admin-settings__actions">
+                <span>Changes are applied when saved.</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    runAdminAction(() => {
+                      const res = adminService.updateSystemSettings({
+                        adminId: 'admin-1',
+                        role,
+                        next: {
+                          maintenanceMode,
+                          announcementBanner: bannerText,
+                          minAppVersion,
+                        },
+                        reason: 'Admin updated system settings',
+                        reauthVerified,
+                      });
+                      return `Saved settings: Maintenance=${res.maintenanceMode ? 'ON' : 'OFF'}, minVersion=${res.minAppVersion}`;
+                    })
+                  }
                 >
-                  Minimum Enforced Client Version
-                </label>
-                <input
-                  type="text"
-                  value={minAppVersion}
-                  onChange={(e) => setMinAppVersion(e.target.value)}
-                  style={{
-                    width: '100%',
-                    minHeight: 38,
-                    padding: '8px 12px',
-                    borderRadius: 6,
-                    boxSizing: 'border-box',
-                  }}
-                />
+                  Save settings
+                </button>
               </div>
-
-              <button
-                type="button"
-                onClick={() =>
-                  runAdminAction(() => {
-                    const res = adminService.updateSystemSettings({
-                      adminId: 'admin-1',
-                      role,
-                      next: {
-                        maintenanceMode,
-                        announcementBanner: bannerText,
-                        minAppVersion,
-                      },
-                      reason: 'Admin updated system settings',
-                      reauthVerified,
-                    });
-                    return `Saved settings: Maintenance=${res.maintenanceMode ? 'ON' : 'OFF'}, minVersion=${res.minAppVersion}`;
-                  })
-                }
-                style={{
-                  alignSelf: 'flex-start',
-                  minHeight: 36,
-                  padding: '8px 16px',
-                  backgroundColor: theme.emerald,
-                  color: '#FFF',
-                  border: 'none',
-                  borderRadius: radii.sm,
-                  fontWeight: 700,
-                  fontSize: 12,
-                  cursor: 'pointer',
-                }}
-              >
-                Save System Settings
-              </button>
             </div>
-          </div>
+          </section>
         )}
-
-        
 
         {/* Withdrawals / Outbound Crypto Queue Tab */}
         {activeNav === 'withdrawals' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div>
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: theme.textMain }}>
-                Outbound Crypto Transfers (Automated)
-              </h3>
-              <p style={{ margin: '3px 0 0', fontSize: 12, color: theme.textSecondary }}>
-                Withdrawals are processed directly like any standard crypto wallet—automatically signed and broadcasted to the blockchain without manual admin bottlenecks.
-              </p>
-            </div>
-
-            <div
-              style={{
-                padding: 16,
-                borderRadius: 14,
-                backgroundColor: theme.surfaceElevated,
-                border: `1px solid ${theme.border}`,
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: 12,
-              }}
-            >
+          <section className="admin-withdrawals" aria-labelledby="admin-withdrawals-title">
+            <header className="admin-withdrawals__header">
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontWeight: 700, color: theme.textMain }}>
-                    Withdrawal #WTH-8821
-                  </span>
-                  <span
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: '#10b981',
-                      backgroundColor: theme.emeraldSoft,
-                      padding: '2px 8px',
-                      borderRadius: 4,
-                    }}
-                  >
-                    AUTOMATED_BROADCAST · CONFIRMED
-                  </span>
+                <h2 id="admin-withdrawals-title">Withdrawal activity</h2>
+                <p>Review outbound on-chain settlement records.</p>
+              </div>
+            </header>
+
+            <article className="admin-withdrawals__record">
+              <header className="admin-withdrawals__record-header">
+                <div>
+                  <h3>WTH-8821</h3>
                 </div>
-                <div style={{ fontSize: 12, color: theme.textSecondary, marginTop: 4 }}>
-                  User: <strong style={{ color: theme.textMain }}>@mumbai_fx</strong> · Amount:{' '}
-                  <strong style={{ color: '#f8fafc' }}>1,500.00 USDT</strong> · Chain:{' '}
-                  <strong style={{ color: theme.textMain }}>Polygon (PoS)</strong>
+              </header>
+
+              <dl className="admin-withdrawals__details">
+                <div>
+                  <dt>Account</dt>
+                  <dd>@mumbai_fx</dd>
                 </div>
-                <div
-                  style={{
-                    fontSize: 11,
-                    color: theme.textMuted,
-                    fontFamily: typography.monoFamily,
-                    marginTop: 2,
-                  }}
-                >
-                  To: 0x932f...91b4 · TxHash: 0x3a4b5c6d7e8f90892a7e4b2d1c5a9e3b7c8f1d2e
+                <div>
+                  <dt>Amount</dt>
+                  <dd>1,500.00 USDT</dd>
                 </div>
+                <div>
+                  <dt>Network</dt>
+                  <dd>Polygon (PoS)</dd>
+                </div>
+                <div>
+                  <dt>Recipient</dt>
+                  <dd>0x932f...91b4</dd>
+                </div>
+              </dl>
+
+              <div className="admin-withdrawals__transaction">
+                <span>Transaction hash</span>
+                <code>0x3a4b5c6d7e8f90892a7e4b2d1c5a9e3b7c8f1d2e</code>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span
-                  style={{
-                    fontSize: 11,
-                    color: '#10b981',
-                    fontWeight: 600,
-                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                    border: '1px solid rgba(16, 185, 129, 0.25)',
-                    padding: '6px 12px',
-                    borderRadius: radii.sm,
-                  }}
-                >
-                  Direct On-Chain Broadcast (Automatic)
-                </span>
-              </div>
-            </div>
-          </div>
+              <p className="admin-withdrawals__notice" role="note">
+                This preview does not represent a live withdrawal or trigger an on-chain transfer.
+              </p>
+            </article>
+          </section>
         )}
 
-        
         {/* Evidence Preview Lightbox Modal */}
         {previewAttachmentUrl && (
           <div
@@ -3016,11 +1500,12 @@ function AdminConsoleApp() {
               style={{
                 maxWidth: 600,
                 width: '100%',
-                backgroundColor: '#0f172a',
-                borderRadius: 16,
-                border: '1px solid rgba(255, 255, 255, 0.15)',
+                backgroundColor: theme.surface,
+                backdropFilter: 'blur(18px)',
+                borderRadius: 20,
+                border: `1px solid ${theme.border}`,
                 padding: 16,
-                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7)',
+                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.45)',
               }}
               onClick={(e) => e.stopPropagation()}
             >
@@ -3032,7 +1517,7 @@ function AdminConsoleApp() {
                   marginBottom: 12,
                 }}
               >
-                <span style={{ fontSize: 13, fontWeight: 700, color: '#f8fafc' }}>
+                <span style={{ fontSize: 13, fontWeight: 700, color: theme.textMain }}>
                   📎 {previewAttachmentUrl.name}
                 </span>
                 <button
@@ -3041,7 +1526,7 @@ function AdminConsoleApp() {
                   style={{
                     background: 'none',
                     border: 'none',
-                    color: '#94a3b8',
+                    color: theme.textSecondary,
                     fontSize: 16,
                     cursor: 'pointer',
                     fontWeight: 'bold',
@@ -3059,8 +1544,9 @@ function AdminConsoleApp() {
                   style={{ width: '100%', maxHeight: 420, objectFit: 'contain', borderRadius: 8 }}
                 />
               ) : (
-                <div style={{ padding: 30, textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
-                  Document format preview ({previewAttachmentUrl.name}). Click below to download or view.
+                <div style={{ padding: 30, textAlign: 'center', color: theme.textSecondary, fontSize: 13 }}>
+                  Document format preview ({previewAttachmentUrl.name}). Click below to download or
+                  view.
                   <div style={{ marginTop: 12 }}>
                     <a
                       href={previewAttachmentUrl.url}
@@ -3068,9 +1554,9 @@ function AdminConsoleApp() {
                       rel="noreferrer"
                       style={{
                         padding: '8px 16px',
-                        borderRadius: radii.sm,
+                        borderRadius: radii.md,
                         backgroundColor: theme.emerald,
-                        color: '#fff',
+                        color: '#FFFFFF',
                         textDecoration: 'none',
                         fontWeight: 600,
                       }}
@@ -3083,8 +1569,6 @@ function AdminConsoleApp() {
             </div>
           </div>
         )}
-
-        
       </section>
     </AdminShell>
   );
@@ -3092,10 +1576,15 @@ function AdminConsoleApp() {
 
 const rootElement = document.getElementById('root');
 if (rootElement) {
-  createRoot(rootElement).render(
+  const rootFromHot = import.meta.hot?.data.root as Root | undefined;
+  const root = rootFromHot ?? createRoot(rootElement);
+  if (import.meta.hot) import.meta.hot.data.root = root;
+  root.render(
     <StrictMode>
       <AdminErrorBoundary>
-        <AdminConsoleApp />
+        <AdminThemeProvider>
+          <AdminAuthGate>{(session) => <AdminConsoleApp session={session} />}</AdminAuthGate>
+        </AdminThemeProvider>
       </AdminErrorBoundary>
     </StrictMode>,
   );

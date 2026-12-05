@@ -18,6 +18,7 @@ import { CRYPTO_TOKENS, FIAT_CURRENCIES } from '@/lib/data';
 import { Header } from './Header';
 import { P2PAdItem } from './MarketplaceCard';
 import { PostAdModal } from './PostAdModal';
+import { useTheme } from '@/lib/ThemeProvider';
 
 export interface WalletTransaction {
   id: string;
@@ -83,7 +84,7 @@ export function WalletCard({
   onTradeClick: _onTradeClick,
   onNavigateToMarketplace,
 }: WalletCardProps) {
-  const [isDark, setIsDark] = useState(true);
+  const { isDark, toggleTheme } = useTheme();
 
   // Balances in LocalStorage
   const [balances, setBalances] = useState<Record<string, number>>(DEFAULT_BALANCES);
@@ -164,14 +165,6 @@ export function WalletCard({
         window.dispatchEvent(new CustomEvent('crow_ads_updated', { detail: newAds }));
       }
     } catch {}
-  };
-
-  const toggleTheme = () => {
-    const nextDark = !isDark;
-    setIsDark(nextDark);
-    if (typeof document !== 'undefined') {
-      document.documentElement.classList.toggle('dark', nextDark);
-    }
   };
 
   // Portfolio calculation
@@ -318,32 +311,32 @@ export function WalletCard({
   return (
     <div
       data-testid="wallet-card-container"
-      className="w-full max-w-md mx-auto bg-[var(--surface-100)] rounded-2xl sm:rounded-3xl border border-[var(--card-border)] shadow-xl relative z-10 flex flex-col overflow-hidden transition-all duration-300"
+      className="w-full max-w-md mx-auto glass-card text-[var(--text-main)] relative z-10 flex flex-col overflow-hidden transition-all duration-300"
     >
       {showHeader && (
         <Header isDark={isDark} onToggleTheme={toggleTheme} showMenuIcon={showMenuIcon} />
       )}
 
       <div className="p-3.5 sm:p-7 space-y-5 flex-1 overflow-y-auto">
-        {/* Total Portfolio Value Banner */}
-        <div className="relative p-5 rounded-2xl bg-gradient-to-br from-emerald-500/15 via-[var(--surface-200)] to-[var(--surface-100)] border border-emerald-500/25 shadow-lg overflow-hidden space-y-4">
+        {/* Total Portfolio Value Banner (Ember Glass Card) */}
+        <div className="relative p-5 glass-card-ember overflow-hidden space-y-4">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-[var(--surface-500)] flex items-center gap-1.5">
-              <Wallet className="w-4 h-4 text-emerald-400" />
+            <span className="font-semibold text-white/85 flex items-center gap-1.5">
+              <Wallet className="w-4 h-4 text-white" />
               <span>Wallet Balance</span>
             </span>
           </div>
 
           <div>
-            <div className="font-heading font-extrabold text-3xl sm:text-4xl text-[var(--text-main)] tracking-tight">
+            <div className="font-mono tabular-nums font-bold text-3xl sm:text-4xl text-white tracking-tight">
               $
               {totalUsd.toLocaleString(undefined, {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
               })}
-              <span className="text-sm font-semibold text-[var(--surface-500)] ml-2">USD</span>
+              <span className="text-sm font-sans font-semibold text-white/75 ml-2">USD</span>
             </div>
-            <div className="text-xs text-emerald-400 font-bold mt-1">
+            <div className="text-xs text-white/90 font-mono tabular-nums font-semibold mt-1">
               ≈ ₹
               {totalInr.toLocaleString(undefined, {
                 minimumFractionDigits: 2,
@@ -360,7 +353,7 @@ export function WalletCard({
               onClick={() => {
                 setReceiveModalOpen(true);
               }}
-              className="py-2.5 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 active:scale-98 text-white font-heading font-extrabold text-[11px] shadow-md shadow-emerald-500/25 flex flex-col items-center justify-center gap-1 transition-all cursor-pointer"
+              className="py-2.5 px-2 rounded-xl bg-white hover:bg-white/90 active:scale-95 text-[#09090B] font-semibold text-[11px] shadow-md flex flex-col items-center justify-center gap-1 transition-all cursor-pointer"
             >
               <ArrowDownLeft className="w-4 h-4" />
               <span>Receive</span>
@@ -375,16 +368,16 @@ export function WalletCard({
                 setSendAddress('');
                 setSendModalOpen(true);
               }}
-              className="py-2.5 px-2 rounded-xl bg-[var(--surface-300)] hover:bg-[var(--surface-400)] active:scale-98 border border-[var(--card-border)] text-[var(--text-main)] font-heading font-extrabold text-[11px] shadow-md flex flex-col items-center justify-center gap-1 transition-all cursor-pointer"
+              className="py-2.5 px-2 rounded-xl bg-black/35 hover:bg-black/50 active:scale-95 border border-white/15 text-white font-semibold text-[11px] flex flex-col items-center justify-center gap-1 transition-all cursor-pointer"
             >
-              <ArrowUpRight className="w-4 h-4 text-emerald-400" />
-              <span>Send Web3</span>
+              <ArrowUpRight className="w-4 h-4 text-[#34D399]" />
+              <span>Send Crypto</span>
             </button>
 
             <button
               type="button"
               onClick={() => setPostAdModalOpen(true)}
-              className="py-2.5 px-2 rounded-xl bg-teal-500 hover:bg-teal-600 active:scale-98 text-white font-heading font-extrabold text-[11px] shadow-md shadow-teal-500/25 flex flex-col items-center justify-center gap-1 transition-all cursor-pointer"
+              className="py-2.5 px-2 rounded-xl bg-[#10B981] hover:bg-[#059669] active:scale-95 text-white border border-white/15 font-semibold text-[11px] shadow-sm flex flex-col items-center justify-center gap-1 transition-all cursor-pointer"
             >
               <Store className="w-4 h-4" />
               <span>+ Post Ad</span>
@@ -398,11 +391,10 @@ export function WalletCard({
             <span className="font-heading font-extrabold text-[var(--text-main)] uppercase tracking-wider text-[11px]">
               Available Token Balances
             </span>
-            <span className="text-[11px] text-[var(--surface-500)]">Real-Time Custody</span>
           </div>
 
           {/* USDT Card */}
-          <div className="p-4 rounded-2xl bg-[var(--surface-200)] border border-[var(--card-border)] hover:border-emerald-500/30 transition-all space-y-3">
+          <div className="p-4 rounded-2xl bg-[var(--input-bg)] border border-[var(--card-border)] hover:border-[var(--card-border-hover)] transition-all space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <img
@@ -414,18 +406,18 @@ export function WalletCard({
                   <div className="font-heading font-extrabold text-base text-[var(--text-main)]">
                     Tether USD
                   </div>
-                  <div className="text-[10px] text-emerald-400 font-semibold uppercase tracking-wider">
+                  <div className="text-[10px] text-[var(--brand-text)] font-semibold uppercase tracking-wider">
                     TRC20 · BEP20 · Polygon
                   </div>
                 </div>
               </div>
 
               <div className="text-right">
-                <div className="font-heading font-extrabold text-lg text-[var(--text-main)]">
+                <div className="font-heading font-extrabold text-lg text-[var(--text-main)] tabular-nums">
                   {(balances.USDT || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                  <span className="text-xs text-emerald-500 ml-1">USDT</span>
+                  <span className="text-xs text-[var(--brand-text)] ml-1">USDT</span>
                 </div>
-                <div className="text-[11px] text-[var(--surface-500)]">
+                <div className="text-[11px] text-[var(--surface-500)] tabular-nums">
                   ≈ ₹
                   {((balances.USDT || 0) * inrRate).toLocaleString(undefined, {
                     minimumFractionDigits: 2,
@@ -435,7 +427,7 @@ export function WalletCard({
             </div>
 
             <div className="flex items-center justify-between pt-2 border-t border-[var(--card-border)]/60 text-xs">
-              <span className="text-[11px] text-[var(--surface-500)]">3 Active Chains</span>
+              <span className="text-[11px] text-[var(--surface-500)]">Multi-chain</span>
               <div className="flex gap-2">
                 <button
                   type="button"
@@ -454,7 +446,7 @@ export function WalletCard({
                     setSendStep('input');
                     setSendModalOpen(true);
                   }}
-                  className="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 font-bold text-[11px] transition-colors cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] hover:bg-[#10B981]/25 text-[var(--brand-text)] font-bold text-[11px] transition-colors cursor-pointer"
                 >
                   Send
                 </button>
@@ -463,7 +455,7 @@ export function WalletCard({
           </div>
 
           {/* USDC Card */}
-          <div className="p-4 rounded-2xl bg-[var(--surface-200)] border border-[var(--card-border)] hover:border-blue-500/30 transition-all space-y-3">
+          <div className="p-4 rounded-2xl bg-[var(--input-bg)] border border-[var(--card-border)] hover:border-blue-500/30 transition-all space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <img
@@ -482,7 +474,7 @@ export function WalletCard({
               </div>
 
               <div className="text-right">
-                <div className="font-heading font-extrabold text-lg text-[var(--text-main)]">
+                <div className="font-heading font-extrabold text-lg text-[var(--text-main)] tabular-nums">
                   {(balances.USDC || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   <span className="text-xs text-blue-400 ml-1">USDC</span>
                 </div>
@@ -534,7 +526,6 @@ export function WalletCard({
             <span className="font-heading font-extrabold text-[var(--text-main)] uppercase tracking-wider text-[11px]">
               Recent On-Chain Activity
             </span>
-            <span className="text-[10px] text-emerald-400 font-semibold">Verified Broadcast</span>
           </div>
 
           <div className="space-y-2">
@@ -615,13 +606,13 @@ export function WalletCard({
 
       {/* Send to Web3 Modal */}
       {sendModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-sm rounded-3xl bg-[var(--surface-100)] border border-[var(--card-border)] p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="w-full max-w-sm rounded-3xl glass-card p-6 shadow-2xl space-y-4">
             {sendStep === 'input' && (
               <>
                 <div className="flex items-center justify-between border-b border-[var(--card-border)] pb-3">
                   <div>
-                    <span className="text-xs uppercase font-extrabold text-emerald-400">
+                    <span className="text-xs uppercase font-extrabold text-[var(--brand-text)] tracking-wider">
                       Self-Custody Transfer
                     </span>
                     <h3 className="font-heading font-extrabold text-base text-[var(--text-main)]">
@@ -653,8 +644,8 @@ export function WalletCard({
                       onClick={() => setSendAsset('USDT')}
                       className={`p-2.5 rounded-xl border flex items-center justify-center gap-2 font-bold transition-all ${
                         sendAsset === 'USDT'
-                          ? 'bg-emerald-500/15 border-emerald-500 text-emerald-400'
-                          : 'bg-[var(--surface-200)] border-[var(--card-border)] text-[var(--surface-500)]'
+                          ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--brand-text)]'
+                          : 'bg-[var(--input-bg)] border-[var(--card-border)] text-[var(--surface-500)]'
                       }`}
                     >
                       <img src={usdtConfig?.logo} alt="USDT" className="w-4 h-4 rounded-full" />
@@ -698,8 +689,8 @@ export function WalletCard({
                         onClick={() => setSendNetwork(net.id)}
                         className={`py-2 px-1 rounded-xl border text-[11px] font-bold transition-all ${
                           sendNetwork === net.id
-                            ? 'bg-emerald-500/15 border-emerald-500 text-emerald-400'
-                            : 'bg-[var(--surface-200)] border-[var(--card-border)] text-[var(--surface-500)]'
+                            ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--brand-text)]'
+                            : 'bg-[var(--input-bg)] border-[var(--card-border)] text-[var(--surface-500)]'
                         }`}
                       >
                         {net.id}
@@ -723,7 +714,7 @@ export function WalletCard({
                     placeholder={sendNetwork === 'TRC20' ? 'TYsN5qRk9M1d...' : '0x71C9D5276D38...'}
                     value={sendAddress}
                     onChange={(e) => setSendAddress(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] font-mono placeholder:text-[var(--surface-500)] focus:outline-none focus:border-emerald-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] font-mono placeholder:text-[var(--surface-500)] focus:outline-none focus:border-neutral-500"
                   />
                 </div>
 
@@ -743,12 +734,12 @@ export function WalletCard({
                       placeholder="0.00"
                       value={sendAmount}
                       onChange={(e) => setSendAmount(e.target.value)}
-                      className="w-full pl-3.5 pr-14 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-emerald-500"
+                      className="w-full pl-3.5 pr-14 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-neutral-500"
                     />
                     <button
                       type="button"
                       onClick={() => setSendAmount(String(balances[sendAsset] || 0))}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-extrabold text-[10px] uppercase tracking-wider"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--brand-text)] border border-[var(--accent-border)] font-extrabold text-[10px] uppercase tracking-wider"
                     >
                       MAX
                     </button>
@@ -778,7 +769,7 @@ export function WalletCard({
                 <button
                   type="button"
                   onClick={handleExecuteSend}
-                  className="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-heading font-extrabold text-sm shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-98"
+                  className="w-full py-3.5 btn-primary-pill font-heading font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-98"
                 >
                   <Send className="w-4 h-4" />
                   <span>Broadcast Transfer to Web3</span>
@@ -789,9 +780,9 @@ export function WalletCard({
             {sendStep === 'broadcasting' && (
               <div className="py-8 text-center space-y-4">
                 <div className="relative w-16 h-16 mx-auto flex items-center justify-center">
-                  <div className="absolute inset-0 rounded-full border-4 border-emerald-500/20 animate-ping" />
-                  <div className="w-14 h-14 rounded-full border-3 border-emerald-500 border-t-transparent animate-spin flex items-center justify-center">
-                    <Zap className="w-6 h-6 text-emerald-400 fill-emerald-400" />
+                  <div className="absolute inset-0 rounded-full border-4 border-[#10B981]/25 animate-ping" />
+                  <div className="w-14 h-14 rounded-full border-3 border-[#10B981] border-t-transparent animate-spin flex items-center justify-center">
+                    <Zap className="w-6 h-6 text-[#34D399] fill-[#34D399]" />
                   </div>
                 </div>
                 <div className="space-y-1">
@@ -803,7 +794,7 @@ export function WalletCard({
                   </p>
                 </div>
                 <div className="w-full bg-[var(--surface-200)] h-2 rounded-full overflow-hidden">
-                  <div className="bg-emerald-500 h-full w-2/3 animate-pulse rounded-full" />
+                  <div className="bg-[#10B981] h-full w-2/3 animate-pulse rounded-full" />
                 </div>
               </div>
             )}
@@ -834,7 +825,7 @@ export function WalletCard({
                 <button
                   type="button"
                   onClick={() => setSendModalOpen(false)}
-                  className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-heading font-bold text-xs shadow-md transition-all cursor-pointer"
+                  className="w-full py-3 btn-primary-pill font-heading font-bold text-xs transition-all cursor-pointer"
                 >
                   Done
                 </button>
@@ -846,11 +837,11 @@ export function WalletCard({
 
       {/* Receive Modal */}
       {receiveModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-sm rounded-3xl bg-[var(--surface-100)] border border-[var(--card-border)] p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="w-full max-w-sm rounded-3xl glass-card p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--card-border)] pb-3">
               <div>
-                <span className="text-xs uppercase font-extrabold text-emerald-400">
+                <span className="text-xs uppercase font-extrabold text-[var(--brand-text)] tracking-wider">
                   Custodial Deposit
                 </span>
                 <h3 className="font-heading font-extrabold text-base text-[var(--text-main)]">
@@ -873,8 +864,8 @@ export function WalletCard({
                 onClick={() => setReceiveAsset('USDT')}
                 className={`p-2.5 rounded-xl border flex items-center justify-center gap-2 font-bold transition-all ${
                   receiveAsset === 'USDT'
-                    ? 'bg-emerald-500/15 border-emerald-500 text-emerald-400'
-                    : 'bg-[var(--surface-200)] border-[var(--card-border)] text-[var(--surface-500)]'
+                    ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--brand-text)]'
+                    : 'bg-[var(--input-bg)] border-[var(--card-border)] text-[var(--surface-500)]'
                 }`}
               >
                 <img src={usdtConfig?.logo} alt="USDT" className="w-4 h-4 rounded-full" />
@@ -914,8 +905,8 @@ export function WalletCard({
                     onClick={() => setReceiveNetwork(net.id)}
                     className={`py-2 px-1 rounded-xl border text-[11px] font-bold transition-all ${
                       receiveNetwork === net.id
-                        ? 'bg-emerald-500/15 border-emerald-500 text-emerald-400'
-                        : 'bg-[var(--surface-200)] border-[var(--card-border)] text-[var(--surface-500)]'
+                        ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--brand-text)]'
+                        : 'bg-[var(--input-bg)] border-[var(--card-border)] text-[var(--surface-500)]'
                     }`}
                   >
                     {net.id}
@@ -926,11 +917,11 @@ export function WalletCard({
 
             {/* Visual QR Code Display */}
             <div className="p-4 rounded-2xl bg-white flex flex-col items-center justify-center shadow-inner">
-              <div className="w-40 h-40 bg-slate-900 rounded-xl p-2.5 flex items-center justify-center relative overflow-hidden">
-                <div className="absolute inset-3 border-2 border-dashed border-emerald-400/40 rounded-lg flex items-center justify-center">
-                  <QrCode className="w-24 h-24 text-emerald-400" />
+              <div className="w-40 h-40 bg-zinc-950 rounded-xl p-2.5 flex items-center justify-center relative overflow-hidden">
+                <div className="absolute inset-3 border-2 border-dashed border-[#10B981]/50 rounded-lg flex items-center justify-center">
+                  <QrCode className="w-24 h-24 text-[#34D399]" />
                 </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-emerald-500/10 to-transparent pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#10B981]/15 to-transparent pointer-events-none" />
               </div>
               <span className="text-[10px] text-slate-700 font-bold mt-2">
                 Scan to Deposit {receiveAsset} ({receiveNetwork})
@@ -942,8 +933,8 @@ export function WalletCard({
               <label className="font-semibold text-[var(--surface-500)]">
                 Your Custodial Deposit Address
               </label>
-              <div className="p-3 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] flex items-center justify-between gap-2">
-                <span className="font-mono text-[11px] text-emerald-400 break-all select-all">
+              <div className="p-3 rounded-xl bg-[var(--input-bg)] border border-[var(--card-border)] flex items-center justify-between gap-2">
+                <span className="font-mono text-[11px] text-[var(--brand-text)] break-all select-all">
                   {currentReceiveAddress}
                 </span>
                 <button

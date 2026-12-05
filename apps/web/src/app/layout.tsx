@@ -1,13 +1,8 @@
 import type { Metadata, Viewport } from 'next';
-import { JetBrains_Mono } from 'next/font/google';
+import { ThemeProvider } from '@/lib/ThemeProvider';
+import { AnnouncementBanner } from '@/components/AnnouncementBanner';
+import { NavigationTransitionLoader } from '@/components/NavigationTransitionLoader';
 import './globals.css';
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  variable: '--font-mono',
-  weight: ['400', '700'],
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   title: 'RAMP-FLOW — Institutional INR P2P Crypto Protocol',
@@ -30,7 +25,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: 'cover',
-  themeColor: '#0c0d0f',
+  themeColor: '#09090B',
 };
 
 export default function RootLayout({
@@ -39,12 +34,21 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${jetbrainsMono.variable} dark h-full antialiased font-mono`}
-    >
-      <body className="min-h-full flex flex-col bg-[#0c0d0f] text-[#f1f3f5] antialiased selection:bg-emerald-500 selection:text-white font-mono">
-        {children}
+    <html lang="en" className="dark h-full antialiased font-sans">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="min-h-full flex flex-col bg-[var(--bg-page)] text-[var(--text-main)] antialiased selection:bg-emerald-500/30 selection:text-[var(--text-main)] font-sans">
+        <ThemeProvider>
+          <NavigationTransitionLoader />
+          <AnnouncementBanner />
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );

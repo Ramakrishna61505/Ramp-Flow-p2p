@@ -3,6 +3,7 @@ import type { RuntimeConfig } from '@ramp-flow/config';
 export {
   assertAccountAccess,
   createAuthService,
+  createSupabaseEphemeralClient,
   createSupabaseAnonClient,
   type AuthResult,
   type AuthServiceError,

@@ -69,6 +69,95 @@ describe('LedgerEngine financial invariants', () => {
     expect(ledger.getBalance('seller-1', 'USDT').lockedMicros).toBe(0n);
   });
 
+  it('rejects reusing a journal key for a different financial request', async () => {
+    const ledger = new LedgerEngine();
+    const { availableCode } = ledger.provisionUserAccounts('seller-1', 'USDT');
+    const settlementCode = ledger.provisionPlatformAccount('USDT', 'PROVIDER_SETTLEMENT');
+    const deposit = {
+      referenceType: 'DEPOSIT',
+      referenceId: 'dep-idempotency',
+      idempotencyKey: 'deposit-idempotency-key',
+      description: 'Seed seller funds',
+      entries: [
+        {
+          accountCode: settlementCode,
+          direction: 'DEBIT' as const,
+          amountMicros: 500n,
+          asset: 'USDT' as const,
+        },
+        {
+          accountCode: availableCode,
+          direction: 'CREDIT' as const,
+          amountMicros: 500n,
+          asset: 'USDT' as const,
+        },
+      ],
+    };
+
+    await ledger.postJournal(deposit);
+
+    await expect(
+      ledger.postJournal({
+        ...deposit,
+        entries: deposit.entries.map((entry) => ({ ...entry, amountMicros: 600n })),
+      }),
+    ).rejects.toThrow('Idempotency key reused with a different journal request');
+
+    expect(ledger.getBalance('seller-1', 'USDT').availableMicros).toBe(500n);
+    expect(ledger.getJournalCount()).toBe(1);
+  });
+
+  it('rejects changing the quantity for an already locked order', async () => {
+    const ledger = new LedgerEngine();
+    const { availableCode } = ledger.provisionUserAccounts('seller-1', 'USDT');
+    const settlementCode = ledger.provisionPlatformAccount('USDT', 'PROVIDER_SETTLEMENT');
+
+    await ledger.postJournal({
+      referenceType: 'DEPOSIT',
+      referenceId: 'dep-lock-idempotency',
+      idempotencyKey: 'deposit-lock-idempotency',
+      description: 'Seed seller funds',
+      entries: [
+        { accountCode: settlementCode, direction: 'DEBIT', amountMicros: 1000n, asset: 'USDT' },
+        { accountCode: availableCode, direction: 'CREDIT', amountMicros: 1000n, asset: 'USDT' },
+      ],
+    });
+    const lock = await ledger.lockFundsForEscrow({
+      sellerId: 'seller-1',
+      asset: 'USDT',
+      orderId: 'order-idempotency',
+      quantityMicros: 100n,
+      idempotencyKey: 'lock-idempotency-key',
+    });
+
+    const lockRetry = await ledger.lockFundsForEscrow({
+      sellerId: 'seller-1',
+      asset: 'USDT',
+      orderId: 'order-idempotency',
+      quantityMicros: 100n,
+      idempotencyKey: 'lock-idempotency-key',
+    });
+
+    expect(lockRetry.id).toBe(lock.id);
+
+    await expect(
+      ledger.lockFundsForEscrow({
+        sellerId: 'seller-1',
+        asset: 'USDT',
+        orderId: 'order-idempotency',
+        quantityMicros: 200n,
+        idempotencyKey: 'lock-idempotency-key',
+      }),
+    ).rejects.toThrow('Idempotency key reused with a different escrow lock request');
+
+    expect(ledger.getBalance('seller-1', 'USDT')).toEqual({
+      availableMicros: 900n,
+      lockedMicros: 100n,
+      pendingMicros: 0n,
+    });
+    expect(ledger.getEscrowLock('order-idempotency')?.quantityMicros).toBe(100n);
+  });
+
   it('prevents locked funds from being spent twice under concurrent order locks', async () => {
     const ledger = new LedgerEngine();
     const { availableCode } = ledger.provisionUserAccounts('seller-1', 'USDT');

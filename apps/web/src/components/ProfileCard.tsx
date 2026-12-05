@@ -5,7 +5,6 @@ import {
   User,
   ShieldCheck,
   Ban,
-  CheckCircle2,
   LogOut,
   LogIn,
   Plus,
@@ -14,14 +13,15 @@ import {
   Building2,
   Smartphone,
   AlertCircle,
-  Lock,
   Store,
   CreditCard,
   ChevronDown,
   Headphones,
+  UserRound,
 } from 'lucide-react';
 import { useAccountStatus } from '@/lib/useAccountStatus';
 import { useAuth } from '@/lib/useAuth';
+import { useTheme } from '@/lib/ThemeProvider';
 import { Header } from './Header';
 import { AuthModal } from './AuthModal';
 import { SupportDeskWidget } from './SupportDeskWidget';
@@ -46,35 +46,6 @@ export interface ImpsPaymentMethod {
   verified: boolean;
 }
 
-const DEFAULT_UPI_METHODS: UpiPaymentMethod[] = [
-  {
-    id: 'upi-1',
-    vpa: 'crow_trader@icici',
-    label: 'Primary GPay',
-    isDefault: true,
-    verified: true,
-  },
-  {
-    id: 'upi-2',
-    vpa: 'crow_trader@okaxis',
-    label: 'Axis PhonePe',
-    isDefault: false,
-    verified: true,
-  },
-];
-
-const DEFAULT_IMPS_METHODS: ImpsPaymentMethod[] = [
-  {
-    id: 'imps-1',
-    bankName: 'ICICI Bank',
-    accountHolder: 'CROW TRADER',
-    accountNumber: '98765432104892',
-    ifsc: 'ICIC0000104',
-    isDefault: true,
-    verified: true,
-  },
-];
-
 const POPULAR_BANKS = [
   'ICICI Bank',
   'HDFC Bank',
@@ -93,16 +64,16 @@ export function ProfileCard({
   showMenuIcon?: boolean;
   showHeader?: boolean;
 } = {}) {
-  const [isDark, setIsDark] = useState(true);
+  const { isDark, toggleTheme } = useTheme();
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const { user, isAuthenticated, signOut } = useAuth();
+  const { user, isAuthenticated, authErrorMessage, signOut } = useAuth();
   const { accountStatus, statusReason, isBlocked, isBanned } = useAccountStatus(
-    user?.walletName || 'crow_trader',
+    user?.walletName || '',
   );
 
   // Payment Methods State
-  const [upiList, setUpiList] = useState<UpiPaymentMethod[]>(DEFAULT_UPI_METHODS);
-  const [impsList, setImpsList] = useState<ImpsPaymentMethod[]>(DEFAULT_IMPS_METHODS);
+  const [upiList, setUpiList] = useState<UpiPaymentMethod[]>([]);
+  const [impsList, setImpsList] = useState<ImpsPaymentMethod[]>([]);
   const [paymentFilter, setPaymentFilter] = useState<'all' | 'upi' | 'imps'>('all');
   const [addMethodDropdownOpen, setAddMethodDropdownOpen] = useState(false);
 
@@ -151,14 +122,14 @@ export function ProfileCard({
 
   // New IMPS Form State
   const [newBankName, setNewBankName] = useState('HDFC Bank');
-  const [newAccountHolder, setNewAccountHolder] = useState(user?.displayName || 'CROW TRADER');
+  const [newAccountHolder, setNewAccountHolder] = useState(user?.displayName || '');
   const [newAccountNumber, setNewAccountNumber] = useState('');
   const [newAccountConfirm, setNewAccountConfirm] = useState('');
   const [newIfsc, setNewIfsc] = useState('');
   const [impsError, setImpsError] = useState<string | null>(null);
 
   // Storage key based on user handle
-  const storageKey = `crow_payment_methods_${user?.walletName || 'crow_trader'}`;
+  const storageKey = `crow_payment_methods_${user?.id || 'anonymous'}`;
 
   // Load from LocalStorage
   useEffect(() => {
@@ -188,14 +159,6 @@ export function ProfileCard({
     try {
       localStorage.setItem(storageKey, JSON.stringify({ upi: newUpi, imps: newImps }));
     } catch {}
-  };
-
-  const toggleTheme = () => {
-    const nextDark = !isDark;
-    setIsDark(nextDark);
-    if (typeof document !== 'undefined') {
-      document.documentElement.classList.toggle('dark', nextDark);
-    }
   };
 
   // ----------------- UPI HANDLERS -----------------
@@ -322,10 +285,18 @@ export function ProfileCard({
   return (
     <div
       data-testid="profile-card-container"
-      className="w-full max-w-md mx-auto bg-[var(--surface-100)] rounded-2xl sm:rounded-3xl border border-[var(--card-border)] shadow-xl relative z-10 flex flex-col overflow-hidden transition-all duration-300"
+      className="w-full max-w-md mx-auto glass-card text-[var(--text-main)] relative z-10 flex flex-col overflow-hidden transition-all duration-300"
     >
       {showHeader && (
         <Header isDark={isDark} onToggleTheme={toggleTheme} showMenuIcon={showMenuIcon} />
+      )}
+      {authErrorMessage && (
+        <div
+          role="alert"
+          className="mx-5 mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-400"
+        >
+          {authErrorMessage}
+        </div>
       )}
 
       {/* Account Status Alert if Blocked/Banned */}
@@ -348,8 +319,11 @@ export function ProfileCard({
       {isAuthenticated && user ? (
         <div className="px-5 py-4 sm:px-7 flex items-center justify-between border-b border-[var(--card-border)]/60">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-extrabold text-white text-lg shadow-md shadow-emerald-500/20">
-              {user.walletName.substring(0, 2).toUpperCase()}
+            <div
+              className="w-10 h-10 shrink-0 rounded-full bg-[#10B981] text-white flex items-center
+                    justify-center"
+            >
+              <UserRound className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -397,7 +371,7 @@ export function ProfileCard({
           <button
             type="button"
             onClick={() => setAuthModalOpen(true)}
-            className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-heading font-bold text-xs shadow-md shadow-emerald-500/20 transition-all inline-flex items-center gap-2"
+            className="px-5 py-2.5 btn-primary-pill font-heading font-bold text-xs inline-flex items-center gap-2 cursor-pointer"
           >
             <LogIn className="w-4 h-4" />
             <span>Sign In / Create Account</span>
@@ -407,10 +381,10 @@ export function ProfileCard({
 
       <div className="p-5 sm:p-7 space-y-5 flex-1 overflow-y-auto">
         {/* Section 1 (Top): Comprehensive Merchant Dashboard (My Active P2P Ads) */}
-        <div className="p-4 rounded-2xl bg-[var(--surface-200)] border border-[var(--card-border)] space-y-3.5 shadow-sm">
+        <div className="p-4 rounded-2xl bg-[var(--input-bg)] border border-[var(--card-border)] space-y-3.5 shadow-sm">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center shadow-xs">
+              <div className="w-8 h-8 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--brand-text)] flex items-center justify-center shadow-xs">
                 <Store className="w-4 h-4" />
               </div>
               <div>
@@ -418,7 +392,7 @@ export function ProfileCard({
                   <span className="text-xs font-heading font-extrabold text-[var(--text-main)]">
                     Merchant Ads Dashboard
                   </span>
-                  <span className="text-[10px] px-2 py-0.2 rounded-full bg-emerald-500/15 text-emerald-400 font-extrabold">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--brand-text)] border border-[var(--accent-border)] font-extrabold">
                     {myAds.length} Active
                   </span>
                 </div>
@@ -431,7 +405,7 @@ export function ProfileCard({
             <button
               type="button"
               onClick={() => setPostAdModalOpen(true)}
-              className="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-extrabold shadow-md shadow-emerald-500/20 transition-all flex items-center gap-1 cursor-pointer active:scale-95 shrink-0"
+              className="px-3 py-1.5 rounded-full bg-[#10B981] hover:bg-[#059669] text-white text-[11px] font-extrabold shadow-sm transition-all flex items-center gap-1 cursor-pointer active:scale-95 shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Post Ad</span>
@@ -449,7 +423,7 @@ export function ProfileCard({
               </div>
               <div className="text-right">
                 <span className="text-[10px] text-[var(--surface-500)] block">Estimated Value</span>
-                <span className="font-heading font-extrabold text-emerald-400">
+                <span className="font-heading font-extrabold text-[var(--brand-text)] tabular-nums">
                   ≈ ₹{myAds.reduce((acc, a) => acc + ((a.availableQuantity || 0) * (a.priceInr || 0)), 0).toLocaleString()}
                 </span>
               </div>
@@ -466,7 +440,7 @@ export function ProfileCard({
               <button
                 type="button"
                 onClick={() => setPostAdModalOpen(true)}
-                className="text-[11px] text-emerald-400 font-extrabold hover:underline inline-flex items-center gap-1 cursor-pointer"
+                className="text-[11px] text-[var(--brand-text)] font-extrabold hover:underline inline-flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3 h-3" />
                 <span>Create Your First Ad</span>
@@ -477,7 +451,7 @@ export function ProfileCard({
               {myAds.map((ad) => (
                 <div
                   key={ad.id}
-                  className="p-3 rounded-xl bg-[var(--surface-100)] border border-teal-500/30 flex items-center justify-between gap-3 text-xs"
+                  className="p-3 rounded-xl bg-[var(--input-bg)] border border-[var(--accent-border)] flex items-center justify-between gap-3 text-xs"
                 >
                   <div className="space-y-1">
                     <div className="font-bold text-[var(--text-main)] flex items-center gap-2">
@@ -493,7 +467,7 @@ export function ProfileCard({
                       <span>
                         {ad.availableQuantity} {ad.asset}
                       </span>
-                      <span className="text-emerald-400 font-extrabold">@ ₹{ad.priceInr}</span>
+                      <span className="text-[var(--brand-text)] font-extrabold tabular-nums">@ ₹{ad.priceInr}</span>
                     </div>
 
                     <div className="text-[10px] text-[var(--surface-500)]">
@@ -517,11 +491,11 @@ export function ProfileCard({
         </div>
 
         {/* Section 2: Unified Payment Methods Card with Segmented Filter */}
-        <div className="p-4 rounded-2xl bg-[var(--surface-200)] border border-[var(--card-border)] space-y-3.5 shadow-sm">
+        <div className="p-4 rounded-2xl bg-[var(--input-bg)] border border-[var(--card-border)] space-y-3.5 shadow-sm">
           {/* Header & Unified "+ Add Method" Action */}
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center shadow-xs shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--brand-text)] flex items-center justify-center shadow-xs shrink-0">
                 <CreditCard className="w-4 h-4" />
               </div>
               <div>
@@ -529,7 +503,7 @@ export function ProfileCard({
                   <span className="text-xs font-heading font-extrabold text-[var(--text-main)]">
                     Payment Methods
                   </span>
-                  <span className="text-[10px] px-2 py-0.2 rounded-full bg-emerald-500/15 text-emerald-400 font-extrabold">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--brand-text)] border border-[var(--accent-border)] font-extrabold">
                     {upiList.length + impsList.length} Active
                   </span>
                 </div>
@@ -550,7 +524,7 @@ export function ProfileCard({
                     setNewUpiLabel('');
                     setUpiModalOpen(true);
                   }}
-                  className="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-extrabold shadow-sm shadow-emerald-500/20 transition-all flex items-center gap-1 cursor-pointer active:scale-95 shrink-0"
+                  className="px-3 py-1.5 rounded-full bg-[#10B981] hover:bg-[#059669] text-white text-[11px] font-extrabold shadow-sm transition-all flex items-center gap-1 cursor-pointer active:scale-95 shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add UPI</span>
@@ -583,7 +557,7 @@ export function ProfileCard({
                   <button
                     type="button"
                     onClick={() => setAddMethodDropdownOpen((prev) => !prev)}
-                    className="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-extrabold shadow-sm shadow-emerald-500/20 transition-all flex items-center gap-1 cursor-pointer active:scale-95 shrink-0"
+                    className="px-3 py-1.5 rounded-full bg-[#10B981] hover:bg-[#059669] text-white text-[11px] font-extrabold shadow-sm transition-all flex items-center gap-1 cursor-pointer active:scale-95 shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add Method</span>
@@ -601,7 +575,7 @@ export function ProfileCard({
                         className="fixed inset-0 z-40"
                         onClick={() => setAddMethodDropdownOpen(false)}
                       />
-                      <div className="absolute right-0 mt-1.5 w-52 rounded-xl bg-[var(--surface-100)] border border-[var(--card-border)] shadow-xl z-50 py-1 overflow-hidden backdrop-blur-md">
+                      <div className="absolute right-0 mt-1.5 w-52 rounded-xl glass-card shadow-xl z-50 py-1 overflow-hidden">
                         <button
                           type="button"
                           onClick={() => {
@@ -664,7 +638,7 @@ export function ProfileCard({
               onClick={() => setPaymentFilter('all')}
               className={`py-1.5 rounded-lg font-bold text-center transition-all cursor-pointer ${
                 paymentFilter === 'all'
-                  ? 'bg-emerald-500 text-white shadow-xs'
+                  ? 'bg-[#10B981] text-white shadow-xs'
                   : 'text-[var(--surface-500)] hover:text-[var(--text-main)] hover:bg-[var(--surface-200)]'
               }`}
             >
@@ -676,7 +650,7 @@ export function ProfileCard({
               onClick={() => setPaymentFilter('upi')}
               className={`py-1.5 rounded-lg font-bold text-center transition-all cursor-pointer flex items-center justify-center gap-1 ${
                 paymentFilter === 'upi'
-                  ? 'bg-emerald-500 text-white shadow-xs'
+                  ? 'bg-[#10B981] text-white shadow-xs'
                   : 'text-[var(--surface-500)] hover:text-[var(--text-main)] hover:bg-[var(--surface-200)]'
               }`}
             >
@@ -703,11 +677,8 @@ export function ProfileCard({
             <div className="space-y-2 pt-1">
               <div className="flex items-center justify-between text-[11px] px-1">
                 <span className="font-bold text-[var(--text-main)] flex items-center gap-1.5">
-                  <Smartphone className="w-3.5 h-3.5 text-emerald-400" />
+                  <Smartphone className="w-3.5 h-3.5 text-[var(--brand-text)]" />
                   <span>UPI VPAs</span>
-                </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-bold">
-                  Multiple Allowed
                 </span>
               </div>
 
@@ -737,10 +708,6 @@ export function ProfileCard({
                           </div>
                           <div className="text-[10px] text-[var(--surface-500)] flex items-center gap-1 mt-0.5">
                             <span>{upi.label}</span>
-                            <span>•</span>
-                            <span className="text-emerald-400 flex items-center gap-0.5">
-                              <CheckCircle2 className="w-2.5 h-2.5" /> NPCI Verified
-                            </span>
                           </div>
                         </div>
                       </div>
@@ -792,17 +759,8 @@ export function ProfileCard({
                       : 'bg-blue-500/10 text-blue-400'
                   }`}
                 >
-                  {impsList.length}/2 {impsList.length >= 2 ? 'Slots Full' : 'Slots Used'}
+                  {impsList.length}/2 Max
                 </span>
-              </div>
-
-              {/* Strict 2 Accounts Policy Notice */}
-              <div className="p-2.5 rounded-xl bg-[var(--surface-100)] border border-[var(--card-border)]/60 flex items-start gap-2 text-[11px] text-[var(--surface-500)]">
-                <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
-                <p>
-                  Security Policy: Exactly <strong>max 2 IMPS bank accounts</strong> are permitted per
-                  verified account to prevent laundering and velocity tampering.
-                </p>
               </div>
 
               {impsList.length === 0 ? (
@@ -836,10 +794,6 @@ export function ProfileCard({
                             <span className="uppercase font-semibold">{imps.accountHolder}</span>
                             <span>•</span>
                             <span className="font-mono text-[9px] uppercase">IFSC: {imps.ifsc}</span>
-                            <span>•</span>
-                            <span className="text-emerald-400 flex items-center gap-0.5">
-                              <CheckCircle2 className="w-2.5 h-2.5" /> Verified
-                            </span>
                           </div>
                         </div>
                       </div>
@@ -875,7 +829,7 @@ export function ProfileCard({
 
 
         {/* Security & KYC Limits (Synchronized with Database & Risk Engine) */}
-        <div className="p-4 rounded-2xl bg-[var(--surface-200)] border border-[var(--card-border)] space-y-2.5 text-xs shadow-xs">
+        <div className="p-4 rounded-2xl bg-[var(--input-bg)] border border-[var(--card-border)] space-y-2.5 text-xs shadow-xs">
           <div className="flex items-center justify-between pb-1.5 border-b border-[var(--card-border)]/50">
             <span className="font-heading font-extrabold text-[var(--text-main)] flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
@@ -917,28 +871,28 @@ export function ProfileCard({
 
           <div className="flex justify-between py-0.5">
             <span className="text-[var(--surface-500)]">Settlement Rails:</span>
-            <span className="font-bold text-emerald-500">NPCI Clean VPA & IMPS</span>
+            <span className="font-bold text-[var(--text-main)]">UPI &amp; IMPS</span>
           </div>
         </div>
 
         {/* 24/7 Official Support & Mediation Helpdesk Card */}
-        <div className="p-4 rounded-2xl bg-gradient-to-br from-sky-950/20 via-[var(--surface-200)] to-[var(--surface-200)] border border-sky-500/20 space-y-3 shadow-xs">
+        <div className="p-4 rounded-2xl glass-card-ember space-y-3 shadow-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-sky-500/10 border border-sky-500/25 flex items-center justify-center text-sky-400 shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-black/30 border border-white/15 flex items-center justify-center text-[#6EE7B7] shrink-0">
                 <Headphones className="w-4.5 h-4.5" />
               </div>
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
-                  <span className="font-heading font-extrabold text-xs text-[var(--text-main)]">
+                  <span className="font-heading font-extrabold text-xs text-white">
                     24/7 Live Support & Mediation
                   </span>
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold text-[9.5px]">
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold text-[9.5px]">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                     Online
                   </span>
                 </div>
-                <p className="text-[10.5px] text-[var(--surface-500)] leading-relaxed">
+                <p className="text-[10.5px] text-white/75 leading-relaxed">
                   Super Admins & support officers available for dispute resolution, UTR validation, and account inquiries.
                 </p>
               </div>
@@ -947,9 +901,9 @@ export function ProfileCard({
             <button
               type="button"
               onClick={() => setIsSupportDeskOpen(true)}
-              className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-heading font-extrabold text-xs shadow-md shadow-sky-600/20 border border-sky-400/30 transition-all active:scale-95 cursor-pointer shrink-0"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-white text-[#18181B] hover:bg-emerald-50 font-heading font-extrabold text-xs shadow-sm transition-all active:scale-95 cursor-pointer shrink-0"
             >
-              <Headphones className="w-3.5 h-3.5" />
+              <Headphones className="w-3.5 h-3.5 text-[#059669]" />
               <span>Open Support Desk</span>
             </button>
           </div>
@@ -958,11 +912,11 @@ export function ProfileCard({
 
       {/* Modal: Add UPI ID */}
       {upiModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-sm rounded-3xl bg-[var(--surface-100)] border border-[var(--card-border)] p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="w-full max-w-sm rounded-3xl glass-card p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--card-border)] pb-3">
               <div>
-                <span className="text-xs uppercase font-extrabold text-emerald-400">
+                <span className="text-xs uppercase font-extrabold text-[var(--brand-text)] tracking-wider">
                   Add Payment Rail
                 </span>
                 <h3 className="font-heading font-extrabold text-base text-[var(--text-main)]">
@@ -995,7 +949,7 @@ export function ProfileCard({
                   placeholder="e.g. mobile@paytm or name@okaxis"
                   value={newVpa}
                   onChange={(e) => setNewVpa(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] font-mono placeholder:text-[var(--surface-500)] focus:outline-none focus:border-emerald-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] font-mono placeholder:text-[var(--surface-500)] focus:outline-none focus:border-neutral-500"
                 />
               </div>
 
@@ -1008,18 +962,13 @@ export function ProfileCard({
                   placeholder="e.g. Personal Google Pay"
                   value={newUpiLabel}
                   onChange={(e) => setNewUpiLabel(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] placeholder:text-[var(--surface-500)] focus:outline-none focus:border-emerald-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] placeholder:text-[var(--surface-500)] focus:outline-none focus:border-neutral-500"
                 />
-              </div>
-
-              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>NPCI protocol will verify your VPA before allowing P2P orders.</span>
               </div>
 
               <button
                 type="submit"
-                className="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-heading font-extrabold text-sm shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-98"
+                className="w-full py-3.5 btn-primary-pill font-heading font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-98"
               >
                 <Plus className="w-4 h-4" />
                 <span>Verify & Save UPI ID</span>
@@ -1031,8 +980,8 @@ export function ProfileCard({
 
       {/* Modal: Add IMPS Account */}
       {impsModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-sm rounded-3xl bg-[var(--surface-100)] border border-[var(--card-border)] p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="w-full max-w-sm rounded-3xl glass-card p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--card-border)] pb-3">
               <div>
                 <span className="text-xs uppercase font-extrabold text-blue-400">
@@ -1064,7 +1013,7 @@ export function ProfileCard({
                 <select
                   value={newBankName}
                   onChange={(e) => setNewBankName(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] font-semibold focus:outline-none focus:border-blue-500"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] font-semibold focus:outline-none focus:border-neutral-500"
                 >
                   {POPULAR_BANKS.map((b) => (
                     <option key={b} value={b} className="bg-[var(--surface-100)]">
@@ -1083,7 +1032,7 @@ export function ProfileCard({
                   placeholder="Full name as per bank records"
                   value={newAccountHolder}
                   onChange={(e) => setNewAccountHolder(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] uppercase font-semibold focus:outline-none focus:border-blue-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] uppercase font-semibold focus:outline-none focus:border-neutral-500"
                 />
               </div>
 
@@ -1096,7 +1045,7 @@ export function ProfileCard({
                   placeholder="Enter 9 to 18 digit account number"
                   value={newAccountNumber}
                   onChange={(e) => setNewAccountNumber(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] font-mono focus:outline-none focus:border-blue-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] font-mono focus:outline-none focus:border-neutral-500"
                 />
               </div>
 
@@ -1109,7 +1058,7 @@ export function ProfileCard({
                   placeholder="Re-enter bank account number"
                   value={newAccountConfirm}
                   onChange={(e) => setNewAccountConfirm(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] font-mono focus:outline-none focus:border-blue-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] font-mono focus:outline-none focus:border-neutral-500"
                 />
               </div>
 
@@ -1121,20 +1070,13 @@ export function ProfileCard({
                   maxLength={11}
                   value={newIfsc}
                   onChange={(e) => setNewIfsc(e.target.value.toUpperCase())}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] font-mono uppercase focus:outline-none focus:border-blue-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] font-mono uppercase focus:outline-none focus:border-neutral-500"
                 />
-              </div>
-
-              <div className="p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[10px] flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 shrink-0" />
-                <span>
-                  Slot {impsList.length + 1} of 2. Instant penny-drop verification enabled.
-                </span>
               </div>
 
               <button
                 type="submit"
-                className="w-full py-3.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-heading font-extrabold text-sm shadow-lg shadow-blue-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-98"
+                className="w-full py-3.5 rounded-full bg-blue-500 hover:bg-blue-600 text-white font-heading font-extrabold text-sm shadow-lg shadow-blue-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-98"
               >
                 <Building2 className="w-4 h-4" />
                 <span>Verify & Register IMPS Account</span>

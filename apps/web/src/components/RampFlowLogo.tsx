@@ -6,11 +6,6 @@ export interface RampFlowIconProps extends React.ImgHTMLAttributes<HTMLImageElem
   className?: string;
 }
 
-/**
- * Ramp-Flow Official Master Icon:
- * Vibrant platform emerald (#10B981) Bitcoin ₿ & Dollar $ transfer coins with bidirectional flow arrows
- * featuring a soft static ambient neon glow.
- */
 export function RampFlowIcon({
   className = 'w-7 h-7',
   alt = 'RAMP-FLOW Icon',
@@ -21,10 +16,7 @@ export function RampFlowIcon({
     <img
       src="/rampflow-icon.png"
       alt={alt}
-      style={{
-        filter: 'drop-shadow(0 0 8px rgba(16, 185, 129, 0.38))',
-        ...style,
-      }}
+      style={style}
       className={`object-contain select-none shrink-0 ${className}`}
       draggable={false}
       {...props}
@@ -38,9 +30,6 @@ export interface RampFlowLogoProps {
   className?: string;
 }
 
-/**
- * Standard Ramp-Flow Brand Logo with floating static master coin graphic & RAMP-FLOW wordmark.
- */
 export function RampFlowLogo({ size = 'md', showText = true, className = '' }: RampFlowLogoProps) {
   const iconClasses = {
     sm: 'w-7.5 h-7.5',
@@ -56,18 +45,17 @@ export function RampFlowLogo({ size = 'md', showText = true, className = '' }: R
 
   return (
     <div className={`flex items-center gap-2.5 shrink-0 select-none ${className}`}>
-      {/* Floating static master coin with soft ambient glow */}
       <div className="flex items-center justify-center shrink-0">
         <RampFlowIcon className={iconClasses} />
       </div>
       {showText && (
         <div className="flex flex-col">
           <span
-            className={`font-heading font-extrabold ${textClasses} tracking-tight text-[var(--text-main)] leading-none select-none`}
+            className={`font-heading font-bold ${textClasses} tracking-tight text-[var(--text-main)] leading-none select-none`}
           >
-            RAMP-<span className="text-emerald-400">FLOW</span>
+            RAMP-<span className="text-[var(--brand-text)]">FLOW</span>
           </span>
-          <div className="h-0.5 w-full bg-emerald-500 mt-1 rounded-full opacity-90 shadow-xs shadow-emerald-500/40" />
+          <div className="mt-1 h-[1.5px] w-full rounded-full bg-gradient-to-r from-[#10B981] to-transparent" />
         </div>
       )}
     </div>

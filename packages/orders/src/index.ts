@@ -49,11 +49,40 @@ function toMicros(amount: number): bigint {
  */
 export class OrderEngine {
   private readonly orders = new Map<string, OrderRecord>();
+  private readonly adLocks = new Map<string, Promise<void>>();
+  private readonly orderOperations = new Map<
+    string,
+    { fingerprint: string; result: Promise<OrderRecord> }
+  >();
+  private readonly settlementOperations = new Map<
+    string,
+    { idempotencyKey: string; result: Promise<OrderRecord> }
+  >();
+  private readonly completedSettlementKeys = new Map<string, string>();
   private readonly events: OrderEventRecord[] = [];
   private readonly notifications: NotificationRecord[] = [];
   private orderSeq = 0;
 
   constructor(private readonly ledger: LedgerEngine) {}
+
+  private async withAdLock<T>(adId: string, operation: () => Promise<T>): Promise<T> {
+    let release!: () => void;
+    const current = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const previous = this.adLocks.get(adId) ?? Promise.resolve();
+    this.adLocks.set(adId, current);
+    await previous;
+
+    try {
+      return await operation();
+    } finally {
+      release();
+      if (this.adLocks.get(adId) === current) {
+        this.adLocks.delete(adId);
+      }
+    }
+  }
 
   getOrder(orderId: string): OrderRecord | undefined {
     return this.orders.get(orderId);
@@ -76,6 +105,60 @@ export class OrderEngine {
     sellerFeeBps?: number;
     nowMs?: number;
   }): Promise<OrderRecord> {
+    const idempotencyKey = params.idempotencyKey.trim();
+    if (!idempotencyKey) {
+      throw new Error('Idempotency key is required');
+    }
+
+    const fingerprint = JSON.stringify([params.ad.id, params.takerUserId, params.quantity]);
+    const operationKey = JSON.stringify([params.takerUserId, idempotencyKey]);
+    const existing = this.orderOperations.get(operationKey);
+    if (existing) {
+      if (existing.fingerprint !== fingerprint) {
+        throw new Error('Idempotency key reused with a different order request');
+      }
+      return existing.result;
+    }
+
+    const operation = this.createOrderOnce({ ...params, idempotencyKey }, operationKey);
+    this.orderOperations.set(operationKey, { fingerprint, result: operation });
+    try {
+      return await operation;
+    } catch (error) {
+      if (this.orderOperations.get(operationKey)?.result === operation) {
+        this.orderOperations.delete(operationKey);
+      }
+      throw error;
+    }
+  }
+
+  private createOrderOnce(
+    params: {
+      ad: MarketplaceAd;
+      takerUserId: string;
+      quantity: number;
+      idempotencyKey: string;
+      buyerFeeBps?: number;
+      sellerFeeBps?: number;
+      nowMs?: number;
+    },
+    operationKey: string,
+  ): Promise<OrderRecord> {
+    return this.withAdLock(params.ad.id, () => this.createOrderUnderAdLock(params, operationKey));
+  }
+
+  private async createOrderUnderAdLock(
+    params: {
+      ad: MarketplaceAd;
+      takerUserId: string;
+      quantity: number;
+      idempotencyKey: string;
+      buyerFeeBps?: number;
+      sellerFeeBps?: number;
+      nowMs?: number;
+    },
+    operationKey: string,
+  ): Promise<OrderRecord> {
     const nowMs = params.nowMs ?? Date.now();
     const quote = calculateOrderQuote({
       ad: params.ad,
@@ -98,7 +181,7 @@ export class OrderEngine {
       asset: params.ad.asset,
       orderId,
       quantityMicros: toMicros(quote.quantity),
-      idempotencyKey: `escrow_lock:${params.idempotencyKey}`,
+      idempotencyKey: `escrow_lock:${operationKey}`,
     });
 
     params.ad.remainingQuantity =
@@ -187,6 +270,11 @@ export class OrderEngine {
     nowMs?: number;
   }): Promise<OrderRecord> {
     const nowMs = params.nowMs ?? Date.now();
+    const idempotencyKey = params.idempotencyKey.trim();
+    if (!idempotencyKey) {
+      throw new Error('Idempotency key is required');
+    }
+
     const order = this.orders.get(params.orderId);
     if (!order) {
       throw new Error(`Order not found: ${params.orderId}`);
@@ -194,10 +282,42 @@ export class OrderEngine {
     if (order.sellerId !== params.actorUserId) {
       throw new Error('Only the seller can confirm payment receipt');
     }
+    if (order.status === 'COMPLETED') {
+      if (this.completedSettlementKeys.get(order.id) === idempotencyKey) {
+        return order;
+      }
+      throw new Error('Order has already been settled with a different idempotency key');
+    }
     if (order.status !== 'SELLER_CONFIRMATION_PENDING' && order.status !== 'PAYMENT_CLAIMED') {
       throw new Error(`Order is not eligible for settlement (status=${order.status})`);
     }
 
+    const existing = this.settlementOperations.get(order.id);
+    if (existing) {
+      if (existing.idempotencyKey !== idempotencyKey) {
+        throw new Error('Order settlement is already in progress with a different idempotency key');
+      }
+      return existing.result;
+    }
+
+    const operation = this.settleOrderOnce(order, params.actorUserId, idempotencyKey, nowMs);
+    this.settlementOperations.set(order.id, { idempotencyKey, result: operation });
+    try {
+      return await operation;
+    } catch (error) {
+      if (this.settlementOperations.get(order.id)?.result === operation) {
+        this.settlementOperations.delete(order.id);
+      }
+      throw error;
+    }
+  }
+
+  private async settleOrderOnce(
+    order: OrderRecord,
+    actorUserId: string,
+    idempotencyKey: string,
+    nowMs: number,
+  ): Promise<OrderRecord> {
     const { lockedCode: sellerLockedCode } = this.ledger.provisionUserAccounts(
       order.sellerId,
       order.asset,
@@ -240,15 +360,16 @@ export class OrderEngine {
     await this.ledger.postJournal({
       referenceType: 'ORDER_SETTLEMENT',
       referenceId: order.id,
-      idempotencyKey: `settle:${params.idempotencyKey}`,
+      idempotencyKey: `settle:${order.id}:${idempotencyKey}`,
       description: `Settle order ${order.id}`,
       entries,
     });
 
     order.status = 'COMPLETED';
+    this.completedSettlementKeys.set(order.id, idempotencyKey);
     this.events.push({
       orderId: order.id,
-      actorUserId: params.actorUserId,
+      actorUserId,
       eventType: 'ORDER_COMPLETED',
       fromStatus: 'SELLER_CONFIRMATION_PENDING',
       toStatus: 'COMPLETED',

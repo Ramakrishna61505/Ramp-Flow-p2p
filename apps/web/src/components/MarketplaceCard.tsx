@@ -13,12 +13,11 @@ import {
   Building2,
   Search,
   AlertCircle,
-  Sparkles,
 } from 'lucide-react';
 import { Header } from './Header';
-import { P2PAdItem, DEFAULT_MARKET_ADS, isMerchantTrusted } from '@/lib/p2p';
+import { P2PAdItem, DEFAULT_MARKET_ADS } from '@/lib/p2p';
 import { PostAdModal } from './PostAdModal';
-import { ShinyText } from './reactbits';
+import { useTheme } from '@/lib/ThemeProvider';
 export type { P2PAdItem };
 
 interface MarketplaceCardProps {
@@ -42,7 +41,7 @@ export function MarketplaceCard({
   onNavigateToWallet: _onNavigateToWallet,
   onOrderCreated,
 }: MarketplaceCardProps) {
-  const [isDark, setIsDark] = useState(true);
+  const { isDark, toggleTheme } = useTheme();
   const [mode, setMode] = useState<'buy' | 'sell'>(initialMode);
   const [assetFilter, setAssetFilter] = useState<'ALL' | 'USDT' | 'USDC'>(initialAsset);
   const [paymentFilter, setPaymentFilter] = useState<'ALL' | 'UPI' | 'IMPS'>('ALL');
@@ -90,14 +89,6 @@ export function MarketplaceCard({
       window.removeEventListener('crow_ads_updated', loadAds);
     };
   }, []);
-
-  const toggleTheme = () => {
-    const nextDark = !isDark;
-    setIsDark(nextDark);
-    if (typeof document !== 'undefined') {
-      document.documentElement.classList.toggle('dark', nextDark);
-    }
-  };
 
   // Combine default ads + user ads
   const allAds = useMemo(() => {
@@ -268,7 +259,7 @@ export function MarketplaceCard({
   return (
     <div
       data-testid="marketplace-card-container"
-      className="w-full max-w-md mx-auto bg-[var(--surface-100)] rounded-2xl sm:rounded-3xl border border-[var(--card-border)] shadow-xl relative z-10 flex flex-col overflow-hidden transition-all duration-300"
+      className="w-full max-w-md mx-auto glass-card text-[var(--text-main)] relative z-10 flex flex-col overflow-hidden transition-all duration-300"
     >
       {showHeader && (
         <Header
@@ -288,8 +279,8 @@ export function MarketplaceCard({
             onClick={() => handleModeChange('buy')}
             className={`py-2 px-3 rounded-xl transition-all duration-200 ease-out flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 ${
               mode === 'buy'
-                ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/25 scale-[1.01]'
-                : 'text-[var(--surface-500)] hover:text-emerald-400 hover:bg-emerald-500/10'
+                ? 'bg-[#10B981] text-white shadow-sm scale-[1.01]'
+                : 'text-[var(--surface-500)] hover:text-[var(--brand-text)] hover:bg-[var(--accent-soft)]'
             }`}
           >
             <ArrowDownLeft className="w-3.5 h-3.5" />
@@ -319,7 +310,7 @@ export function MarketplaceCard({
               placeholder="Search merchant or order amount (e.g. ₹10,000)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8.5 pr-3 py-2 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] placeholder:text-[var(--surface-500)] focus:outline-none focus:border-emerald-500"
+              className="w-full pl-8.5 pr-3 py-2 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] placeholder:text-[var(--surface-500)] focus:outline-none focus:border-neutral-500"
             />
           </div>
 
@@ -334,7 +325,7 @@ export function MarketplaceCard({
                   onClick={() => setAssetFilter(a)}
                   className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
                     assetFilter === a
-                      ? 'bg-emerald-500 text-white shadow-xs'
+                      ? 'bg-[#10B981] text-white shadow-xs'
                       : 'bg-[var(--surface-200)] text-[var(--surface-500)] hover:text-[var(--text-main)]'
                   }`}
                 >
@@ -352,7 +343,7 @@ export function MarketplaceCard({
                   onClick={() => setPaymentFilter(p)}
                   className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
                     paymentFilter === p
-                      ? 'bg-[var(--surface-300)] text-emerald-400 border border-emerald-500/30'
+                      ? 'bg-[var(--accent-soft)] text-[var(--brand-text)] border border-[var(--accent-border)]'
                       : 'bg-[var(--surface-200)] text-[var(--surface-500)] hover:text-[var(--text-main)]'
                   }`}
                 >
@@ -378,7 +369,7 @@ export function MarketplaceCard({
                   setPaymentFilter('ALL');
                   setSearchQuery('');
                 }}
-                className="text-xs text-emerald-400 font-bold hover:underline cursor-pointer"
+                className="text-xs text-[var(--brand-text)] font-bold hover:underline cursor-pointer"
               >
                 Reset Filters
               </button>
@@ -389,8 +380,8 @@ export function MarketplaceCard({
                 key={ad.id}
                 className={`p-4 rounded-2xl border transition-all space-y-2.5 ${
                   ad.isUserCreated
-                    ? 'bg-emerald-500/5 border-emerald-500/40 shadow-xs'
-                    : 'bg-[var(--surface-200)]/70 hover:bg-[var(--surface-200)] border-[var(--card-border)]'
+                    ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] shadow-xs'
+                    : 'bg-[var(--surface-200)] hover:border-[var(--card-border-hover)] border-[var(--card-border)]'
                 }`}
               >
                 {/* Header row: Merchant name, verification, Trusted Golden Shield, and rating */}
@@ -400,62 +391,13 @@ export function MarketplaceCard({
                       @{ad.advertiser}
                     </span>
                     {ad.verified && (
-                      <span title="Verified Institutional Trader">
-                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 fill-emerald-400/20" />
+                      <span title="Verified Trader">
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#22C55E]" />
                       </span>
                     )}
 
-                    {/* Subtle Golden Shield Trusted Badge with Trust Hover Card */}
-                    {isMerchantTrusted(ad) && (
-                      <div className="relative group/trust inline-block">
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-400 font-extrabold text-[10px] shadow-xs cursor-help hover:bg-amber-500/20 transition-colors">
-                          <ShieldCheck className="w-3 h-3 text-amber-400 fill-amber-400/20" />
-                          <span>Trusted</span>
-                        </span>
-
-                        {/* Hover card showing trust metrics */}
-                        <div className="absolute left-0 bottom-full mb-1.5 hidden group-hover/trust:block z-30 w-52 p-2.5 rounded-xl bg-[var(--surface-100)] border border-amber-500/30 shadow-2xl text-[10px] space-y-1.5 pointer-events-none animate-in fade-in duration-150 backdrop-blur-md">
-                          <div className="flex items-center justify-between border-b border-[var(--card-border)] pb-1">
-                            <span className="font-extrabold text-amber-400 flex items-center gap-1">
-                              <ShieldCheck className="w-3.5 h-3.5" />
-                              <span>Trusted Pro Merchant</span>
-                            </span>
-                            <span className="text-[9px] text-[var(--surface-500)] font-medium">
-                              {ad.accountAgeDays || 90}+ days active
-                            </span>
-                          </div>
-                          <div className="space-y-1 text-[var(--surface-500)] text-[9.5px]">
-                            <div className="flex justify-between">
-                              <span>Orders Completed:</span>
-                              <span className="font-bold text-[var(--text-main)]">
-                                {ad.tradesCount.toLocaleString()}+
-                              </span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span>Completion Rate:</span>
-                              <span className="font-bold text-emerald-400">
-                                {ad.completionRate}%
-                              </span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span>Disputes:</span>
-                              <span className="font-bold text-emerald-400">
-                                0 Open Disputes (Clean)
-                              </span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span>Settlement:</span>
-                              <span className="font-bold text-[var(--text-main)]">
-                                Segregated Custody
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
                     {ad.isUserCreated && (
-                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-extrabold uppercase">
+                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--brand-text)] border border-[var(--accent-border)] font-extrabold uppercase">
                         My Ad
                       </span>
                     )}
@@ -474,17 +416,12 @@ export function MarketplaceCard({
                       Price per 1 {ad.asset}
                     </span>
                     <div className="flex items-baseline gap-2">
-                      <span className="font-heading font-extrabold text-xl text-[var(--text-main)] tracking-tight">
+                      <span className="font-heading font-extrabold text-xl text-[var(--text-main)] tracking-tight tabular-nums">
                         ₹{ad.priceInr.toFixed(2)}
                       </span>
                       {bestRateAdIds.has(ad.id) && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-black text-emerald-400 drop-shadow-[0_0_8px_rgba(52,211,153,0.85)] tracking-wide select-none">
-                          <Sparkles className="w-3 h-3 text-emerald-300 animate-pulse shrink-0" />
-                          <ShinyText
-                            text="Best Rate"
-                            speed={2.2}
-                            className="text-emerald-300 font-black drop-shadow-[0_0_12px_rgba(52,211,153,0.95)]"
-                          />
+                        <span className="text-[10px] font-mono font-semibold text-[var(--brand-text)]">
+                          Best Rate
                         </span>
                       )}
                     </div>
@@ -519,7 +456,7 @@ export function MarketplaceCard({
                         className="px-2 py-0.5 rounded-md bg-[var(--surface-100)] border border-[var(--card-border)] text-[10px] font-bold text-[var(--surface-600)] flex items-center gap-1"
                       >
                         {pm === 'UPI' ? (
-                          <Smartphone className="w-2.5 h-2.5 text-emerald-400" />
+                          <Smartphone className="w-2.5 h-2.5 text-[var(--brand-text)]" />
                         ) : (
                           <Building2 className="w-2.5 h-2.5 text-blue-400" />
                         )}
@@ -541,9 +478,9 @@ export function MarketplaceCard({
                       setTradeError(null);
                       setOrderSuccess(null);
                     }}
-                    className={`w-full py-2.5 px-4 rounded-xl font-heading font-extrabold text-xs shadow-md transition-all active:scale-98 cursor-pointer flex items-center justify-center gap-1.5 ${
+                    className={`w-full py-2.5 px-4 rounded-full font-heading font-extrabold text-xs shadow-md transition-all active:scale-98 cursor-pointer flex items-center justify-center gap-1.5 ${
                       mode === 'buy'
-                        ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-emerald-500/25'
+                        ? 'btn-primary-pill'
                         : 'bg-rose-500 hover:bg-rose-600 text-white shadow-rose-500/25'
                     }`}
                   >
@@ -559,11 +496,11 @@ export function MarketplaceCard({
 
       {/* Trade Modal (Order Creation) */}
       {selectedAd && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-sm rounded-3xl bg-[var(--surface-100)] border border-[var(--card-border)] p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="w-full max-w-sm rounded-3xl glass-card p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--card-border)] pb-3">
               <div>
-                <span className="text-xs uppercase font-extrabold text-emerald-400">
+                <span className="text-xs uppercase font-extrabold text-[var(--brand-text)] tracking-wider">
                   {mode === 'buy' ? 'Buy Crypto P2P Order' : 'Sell Crypto P2P Order'}
                 </span>
                 <h3 className="font-heading font-extrabold text-base text-[var(--text-main)]">
@@ -604,7 +541,7 @@ export function MarketplaceCard({
                     setSelectedAd(null);
                     onOrderCreated?.(id);
                   }}
-                  className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-extrabold text-xs shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                  className="w-full py-3 btn-primary-pill font-extrabold text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   <Zap className="w-4 h-4 fill-white" />
                   <span>Enter Trade Room & In-App Chat →</span>
@@ -613,9 +550,9 @@ export function MarketplaceCard({
             ) : (
               <div className="space-y-3 text-xs">
                 {/* Rate Card */}
-                <div className="p-3 rounded-xl bg-[var(--surface-200)] flex justify-between items-center">
+                <div className="p-3 rounded-xl bg-[var(--input-bg)] border border-[var(--card-border)] flex justify-between items-center">
                   <span className="text-[var(--surface-500)]">Merchant Rate:</span>
-                  <span className="font-bold text-emerald-400 text-sm">
+                  <span className="font-bold text-[var(--brand-text)] text-sm tabular-nums">
                     ₹{selectedAd.priceInr.toFixed(2)} / {selectedAd.asset}
                   </span>
                 </div>
@@ -637,7 +574,7 @@ export function MarketplaceCard({
                       placeholder="Enter INR Amount"
                       value={tradeAmountInr}
                       onChange={(e) => handleInrChange(e.target.value, selectedAd)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-emerald-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-neutral-500"
                     />
                     <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--surface-500)]">
                       INR
@@ -661,7 +598,7 @@ export function MarketplaceCard({
                           const target = Math.round(selectedAd.minLimitInr + range * p.pct);
                           handleInrChange(String(target), selectedAd);
                         }}
-                        className="flex-1 py-1 rounded-lg bg-[var(--surface-200)] hover:bg-[var(--surface-300)] border border-[var(--card-border)] text-[10px] font-bold text-[var(--surface-500)] hover:text-emerald-400 transition-colors cursor-pointer"
+                        className="flex-1 py-1 rounded-lg bg-[var(--surface-200)] hover:bg-[var(--surface-300)] border border-[var(--card-border)] text-[10px] font-bold text-[var(--surface-500)] hover:text-[var(--brand-text)] transition-colors cursor-pointer"
                       >
                         {p.label}
                       </button>
@@ -685,9 +622,9 @@ export function MarketplaceCard({
                       placeholder="Crypto Quantity"
                       value={tradeCryptoQty}
                       onChange={(e) => handleCryptoChange(e.target.value, selectedAd)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-emerald-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-neutral-500"
                     />
-                    <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-400">
+                    <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--brand-text)]">
                       {selectedAd.asset}
                     </span>
                   </div>
@@ -706,8 +643,8 @@ export function MarketplaceCard({
                         onClick={() => setTradePaymentMethod(pm)}
                         className={`p-2.5 rounded-xl border flex items-center justify-center gap-1.5 font-bold transition-all cursor-pointer ${
                           tradePaymentMethod === pm
-                            ? 'bg-emerald-500/15 border-emerald-500 text-emerald-400'
-                            : 'bg-[var(--surface-200)] border-[var(--card-border)] text-[var(--surface-500)]'
+                            ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--brand-text)]'
+                            : 'bg-[var(--input-bg)] border-[var(--card-border)] text-[var(--surface-500)]'
                         }`}
                       >
                         {pm === 'UPI' ? (
@@ -721,19 +658,13 @@ export function MarketplaceCard({
                   </div>
                 </div>
 
-                {/* Security Guarantee */}
-                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 shrink-0" />
-                  <span>Double-entry custody locks crypto automatically before payment.</span>
-                </div>
-
                 <button
                   type="button"
                   disabled={isOrdering}
                   onClick={() => handleConfirmTrade(selectedAd)}
-                  className={`w-full py-3.5 rounded-xl text-white font-heading font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-98 disabled:opacity-50 ${
+                  className={`w-full py-3.5 rounded-full text-white font-heading font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-98 disabled:opacity-50 ${
                     mode === 'buy'
-                      ? 'bg-emerald-500 hover:bg-emerald-600 shadow-emerald-500/25'
+                      ? 'btn-primary-pill'
                       : 'bg-rose-500 hover:bg-rose-600 shadow-rose-500/25'
                   }`}
                 >

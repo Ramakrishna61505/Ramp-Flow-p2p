@@ -13,7 +13,8 @@ function collectSourceFiles(dir: string): string[] {
   if (!existsSync(dir)) return [];
   const results: string[] = [];
   for (const entry of readdirSync(dir)) {
-    if (entry === 'node_modules' || entry === 'dist' || entry === '.expo') continue;
+    if (entry === 'node_modules' || entry === 'dist' || entry === '.expo' || entry === '.next')
+      continue;
     const fullPath = join(dir, entry);
     const stat = statSync(fullPath);
     if (stat.isDirectory()) {

@@ -209,7 +209,7 @@ export function SupportDeskWidget({
         <button
           type="button"
           onClick={handleOpen}
-          className="fixed bottom-6 right-6 z-40 px-3.5 py-2.5 rounded-full bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white shadow-xl shadow-sky-600/30 flex items-center gap-2 font-heading font-extrabold text-xs transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer border border-sky-400/30"
+          className="fixed bottom-6 right-6 z-40 px-4 py-2.5 btn-primary-pill flex items-center gap-2 font-heading font-extrabold text-xs transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
         >
           <div className="relative">
             <Headphones className="w-4 h-4 text-white" />
@@ -226,11 +226,11 @@ export function SupportDeskWidget({
 
       {/* Floating Chat Modal (Fully Responsive for All Screen Sizes) */}
       {isOpen && (
-        <div className="fixed inset-x-3 bottom-3 sm:bottom-6 sm:right-6 sm:inset-x-auto z-50 w-auto sm:w-[420px] max-w-[calc(100vw-24px)] h-[520px] sm:h-[560px] max-h-[calc(100vh-24px)] rounded-3xl bg-[var(--surface-100)] border border-[var(--card-border)] shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200">
+        <div className="fixed inset-x-3 bottom-3 sm:bottom-6 sm:right-6 sm:inset-x-auto z-50 w-auto sm:w-[420px] max-w-[calc(100vw-24px)] h-[520px] sm:h-[560px] max-h-[calc(100vh-24px)] rounded-3xl glass-card shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200">
           {/* Header */}
-          <div className="px-4 py-3 bg-gradient-to-r from-[#0d1527] via-[#0f172a] to-[#0d1527] border-b border-[var(--card-border)] flex items-center justify-between">
+          <div className="px-4 py-3 glass-card-ember border-b border-[var(--card-border)] flex items-center justify-between rounded-none">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-2xl bg-sky-500/20 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
+              <div className="w-9 h-9 rounded-2xl bg-black/30 border border-white/15 flex items-center justify-center text-[#6EE7B7] shrink-0">
                 <Headphones className="w-5 h-5" />
               </div>
               <div>
@@ -253,21 +253,8 @@ export function SupportDeskWidget({
             </button>
           </div>
 
-          {/* Active Badges Legend Banner */}
-          <div className="px-3 py-1.5 bg-[var(--surface-200)]/60 border-b border-[var(--card-border)] flex items-center justify-between text-[9.5px]">
-            <span className="text-[var(--surface-500)] font-medium">Active Mediation Badges:</span>
-            <div className="flex items-center gap-1.5">
-              <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono font-bold flex items-center gap-1">
-                <Crown className="w-2 h-2" /> SUPER ADMIN
-              </span>
-              <span className="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-mono font-bold flex items-center gap-1">
-                <Headphones className="w-2 h-2" /> SUPPORT
-              </span>
-            </div>
-          </div>
-
           {/* Messages Stream */}
-          <div className="flex-1 p-3.5 overflow-y-auto space-y-3 bg-[var(--surface-100)]">
+          <div className="flex-1 p-3.5 overflow-y-auto space-y-3 bg-transparent">
             {messages.map((m) => {
               if (m.sender === 'system') {
                 return (
@@ -322,7 +309,7 @@ export function SupportDeskWidget({
                   <div
                     className={`max-w-[85%] p-3 rounded-2xl text-xs space-y-1 ${
                       isMe
-                        ? 'bg-emerald-500 text-white rounded-br-none shadow-md'
+                        ? 'bg-[#10B981] text-white rounded-br-none shadow-sm'
                         : 'bg-[var(--surface-200)] border border-[var(--card-border)] text-[var(--text-main)] rounded-bl-none shadow-xs'
                     }`}
                   >
@@ -379,7 +366,7 @@ export function SupportDeskWidget({
           {/* Input Bar */}
           <form
             onSubmit={handleSendMessage}
-            className="p-2.5 border-t border-[var(--card-border)] bg-[var(--surface-100)] flex items-center gap-2"
+            className="p-2.5 border-t border-[var(--card-border)] bg-[var(--input-bg)] flex items-center gap-2"
           >
             <input
               ref={fileInputRef}
@@ -392,7 +379,7 @@ export function SupportDeskWidget({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               title="Attach screenshot or receipt"
-              className="p-2 rounded-xl text-[var(--surface-500)] hover:text-sky-400 hover:bg-[var(--surface-200)] transition-colors cursor-pointer"
+              className="p-2 rounded-xl text-[var(--surface-500)] hover:text-[var(--brand-text)] hover:bg-[var(--surface-200)] transition-colors cursor-pointer"
             >
               <Paperclip className="w-4 h-4" />
             </button>
@@ -401,12 +388,12 @@ export function SupportDeskWidget({
               placeholder="Type message to Super Admin & Support..."
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
-              className="flex-1 px-3 py-2 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] placeholder:text-[var(--surface-500)] focus:outline-none focus:border-sky-500"
+              className="flex-1 px-3 py-2 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs text-[var(--text-main)] placeholder:text-[var(--surface-500)] focus:outline-none focus:border-[var(--accent-border)]"
             />
             <button
               type="submit"
               disabled={!inputMessage.trim()}
-              className="p-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 disabled:opacity-40 text-white shadow-md transition-all cursor-pointer"
+              className="p-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-40 text-white shadow-sm transition-all cursor-pointer"
             >
               <Send className="w-4 h-4" />
             </button>

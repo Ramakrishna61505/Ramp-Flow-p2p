@@ -56,7 +56,7 @@ export function CurrencyModal({
       tabIndex={-1}
     >
       <div
-        className="w-full sm:max-w-md bg-[var(--surface-100)] rounded-t-2xl sm:rounded-2xl border border-[var(--card-border)] shadow-2xl flex flex-col max-h-[85vh] sm:max-h-[640px] overflow-hidden transition-transform animate-in slide-in-from-bottom sm:zoom-in-95 duration-250"
+        className="w-full sm:max-w-md glass-card rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[85vh] sm:max-h-[640px] overflow-hidden transition-transform animate-in slide-in-from-bottom sm:zoom-in-95 duration-250"
         onClick={(e) => e.stopPropagation()}
         role="document"
       >
@@ -89,7 +89,7 @@ export function CurrencyModal({
 
         {/* Search Bar */}
         <div className="p-4 pb-2">
-          <div className="relative flex items-center bg-[var(--surface-200)] rounded-xl border border-[var(--card-border)] px-3 py-2.5">
+          <div className="relative flex items-center bg-[var(--input-bg)] rounded-xl border border-[var(--card-border)] focus-within:border-[var(--accent-border)] transition-colors px-3 py-2.5">
             <Search className="w-4 h-4 text-[var(--surface-500)] mr-2 shrink-0" />
             <input
               type="text"
@@ -127,7 +127,7 @@ export function CurrencyModal({
                     }}
                     className={`w-full flex items-center justify-between p-3 rounded-xl transition-colors hover:bg-[var(--surface-200)] ${
                       isSelected
-                        ? 'bg-emerald-500/10 border border-emerald-500/30'
+                        ? 'bg-[var(--accent-soft)] border border-[var(--accent-border)]'
                         : 'border border-transparent'
                     }`}
                   >
@@ -148,9 +148,6 @@ export function CurrencyModal({
                           <span className="text-xs font-normal text-[var(--surface-500)]">
                             ({fiat.symbol})
                           </span>
-                          <span className="text-[10px] bg-emerald-500/10 text-emerald-400 px-1.5 py-0.5 rounded font-medium border border-emerald-500/20">
-                            Instant UPI / IMPS
-                          </span>
                         </div>
                         <div className="text-xs text-[var(--surface-500)]">
                           {fiat.name} • Instant Rails
@@ -164,7 +161,7 @@ export function CurrencyModal({
                         {fiat.max.toLocaleString()}
                       </div>
                       {isSelected && (
-                        <span className="text-xs text-emerald-500 font-bold">
+                        <span className="text-xs text-[var(--brand-text)] font-bold">
                           Selected (Default)
                         </span>
                       )}
@@ -191,7 +188,7 @@ export function CurrencyModal({
                     }}
                     className={`w-full flex flex-col p-3 rounded-xl transition-colors hover:bg-[var(--surface-200)] cursor-pointer ${
                       isSelected
-                        ? 'bg-emerald-500/10 border border-emerald-500/30'
+                        ? 'bg-[var(--accent-soft)] border border-[var(--accent-border)]'
                         : 'border border-transparent'
                     }`}
                   >
@@ -206,7 +203,7 @@ export function CurrencyModal({
                           <div className="font-bold text-sm text-[var(--text-main)] flex items-center gap-1.5">
                             {crypto.code}
                             {isSelected && (
-                              <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-500 font-semibold">
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--brand-text)] font-semibold">
                                 Active
                               </span>
                             )}
@@ -240,7 +237,7 @@ export function CurrencyModal({
                               }}
                               className={`text-[11px] px-2 py-0.5 rounded-md font-medium transition-colors ${
                                 isNetActive
-                                  ? 'bg-emerald-500 text-white font-bold'
+                                  ? 'bg-[#10B981] text-white font-bold shadow-sm'
                                   : 'bg-[var(--surface-300)] text-[var(--surface-600)] dark:text-[var(--surface-700)] hover:bg-[var(--surface-400)]'
                               }`}
                             >
@@ -256,9 +253,8 @@ export function CurrencyModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 border-t border-[var(--card-border)] bg-[var(--surface-200)]/40 text-[11px] text-[var(--surface-500)] flex items-center justify-between">
-          <span>Instant liquidity across 75+ global regions</span>
-          <span className="text-emerald-500 font-medium">SSL Encrypted</span>
+        <div className="px-5 py-3 border-t border-[var(--card-border)] bg-[var(--input-bg)] text-[11px] text-[var(--surface-500)] flex items-center justify-between">
+          <span>Select settlement asset &amp; network</span>
         </div>
       </div>
     </div>

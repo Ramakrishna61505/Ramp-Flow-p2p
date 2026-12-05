@@ -110,7 +110,7 @@ export function FeeAccordion({ quote, fiat, crypto, timerSeconds = 15 }: FeeAcco
           {/* Total Payable */}
           <div className="flex items-center justify-between font-bold text-sm text-[var(--text-main)] pt-0.5">
             <span>Total Amount Payable</span>
-            <span className="text-emerald-500 text-base" data-testid="totalFee">
+            <span className="text-[var(--brand-text)] font-mono tabular-nums text-base" data-testid="totalFee">
               {fiat.symbol}
               {quote.totalPayable.toLocaleString(undefined, {
                 minimumFractionDigits: 2,
@@ -122,10 +122,10 @@ export function FeeAccordion({ quote, fiat, crypto, timerSeconds = 15 }: FeeAcco
           {/* Timer Note */}
           <div className="flex items-center justify-between text-[11px] text-[var(--surface-500)] pt-1">
             <span className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-              Rate guaranteed for transaction
+              <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-ping" />
+              Rate lock window
             </span>
-            <span className="font-mono text-emerald-500 font-semibold">↻ {timerSeconds}s</span>
+            <span className="font-mono text-[var(--brand-text)] font-semibold">↻ {timerSeconds}s</span>
           </div>
         </div>
       )}

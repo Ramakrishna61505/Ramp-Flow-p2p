@@ -177,6 +177,25 @@ export class LedgerEngine {
 
     const existing = this.journalsByIdempotency.get(input.idempotencyKey);
     if (existing) {
+      const entriesMatch =
+        existing.entries.length === input.entries.length &&
+        existing.entries.every((entry, index) => {
+          const candidate = input.entries[index];
+          return (
+            candidate !== undefined &&
+            entry.accountCode === candidate.accountCode &&
+            entry.direction === candidate.direction &&
+            entry.amountMicros === candidate.amountMicros &&
+            entry.asset === candidate.asset
+          );
+        });
+      if (
+        existing.referenceType !== input.referenceType ||
+        existing.referenceId !== input.referenceId ||
+        !entriesMatch
+      ) {
+        throw new Error('Idempotency key reused with a different journal request');
+      }
       return existing;
     }
 
@@ -265,11 +284,21 @@ export class LedgerEngine {
     return this.withLock(() => {
       const existingLock = this.escrowLocks.get(params.orderId);
       const existingJournal = this.journalsByIdempotency.get(params.idempotencyKey);
-      if (existingLock && existingJournal) {
-        return existingJournal;
-      }
       if (existingLock) {
-        throw new Error(`Escrow lock already exists for order ${params.orderId}`);
+        if (!existingJournal) {
+          throw new Error(`Escrow lock already exists for order ${params.orderId}`);
+        }
+
+        const sameLockRequest =
+          existingLock.sellerId === params.sellerId &&
+          existingLock.asset === params.asset &&
+          existingLock.quantityMicros === params.quantityMicros &&
+          existingJournal.referenceType === 'ORDER_ESCROW_LOCK' &&
+          existingJournal.referenceId === params.orderId;
+        if (sameLockRequest) {
+          return existingJournal;
+        }
+        throw new Error('Idempotency key reused with a different escrow lock request');
       }
 
       const { availableCode, lockedCode } = this.provisionUserAccounts(params.sellerId, params.asset);

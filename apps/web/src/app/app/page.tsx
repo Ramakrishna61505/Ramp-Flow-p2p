@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, Suspense, useTransition } from 'react';
+import React, { useState, useEffect, useCallback, Suspense, useTransition } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { LogOut, Sun, Moon, ShieldCheck } from 'lucide-react';
+import { LogOut, Moon, Sun, UserRound } from 'lucide-react';
 import { RampFlowLogo } from '@/components/RampFlowLogo';
 import { WidgetCard } from '@/components/WidgetCard';
 import { OrdersCard } from '@/components/OrdersCard';
@@ -15,47 +15,118 @@ import { SkeletonCard } from '@/components/SkeletonCard';
 import { NavigationProgress } from '@/components/NavigationProgress';
 import { BottomNav, NavTab } from '@/components/BottomNav';
 import { useAuth } from '@/lib/useAuth';
+import { useTheme } from '@/lib/ThemeProvider';
+
+const VALID_NAV_TABS: ReadonlySet<NavTab> = new Set([
+  'trade',
+  'market',
+  'wallet',
+  'orders',
+  'profile',
+  'buy',
+  'sell',
+  'trade-room',
+]);
 
 function MainAppContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user, isAuthenticated, signOut } = useAuth();
+  const { user, isAuthenticated, isLoading, signOut } = useAuth();
   const [isPending, startTransition] = useTransition();
 
-  const modeParam = (searchParams.get('mode') as 'buy' | 'sell') || 'buy';
-  const tabParam = (searchParams.get('tab') as NavTab) || null;
-  const assetParam = (searchParams.get('asset') as 'USDT' | 'USDC') || 'ALL';
+  const rawMode = searchParams.get('mode');
+  const modeParam: 'buy' | 'sell' = rawMode === 'sell' ? 'sell' : 'buy';
+  const rawTab = searchParams.get('tab') as NavTab | null;
+  const tabParam = rawTab && VALID_NAV_TABS.has(rawTab) ? rawTab : null;
+  const rawAsset = searchParams.get('asset');
+  const assetParam: 'ALL' | 'USDT' | 'USDC' =
+    rawAsset === 'USDT' || rawAsset === 'USDC' ? rawAsset : 'ALL';
   const amountParam = searchParams.get('amount') || '';
+  const orderIdParam = searchParams.get('orderId') || null;
 
   const [tradeMode, setTradeMode] = useState<'buy' | 'sell'>(modeParam);
   const [activeNavTab, setActiveNavTab] = useState<NavTab>(tabParam || 'trade');
   const [marketAsset, setMarketAsset] = useState<'ALL' | 'USDT' | 'USDC'>(assetParam);
   const [marketAmount, setMarketAmount] = useState<string>(amountParam);
-  const [activeOrderId, setActiveOrderId] = useState<string | null>(
-    searchParams.get('orderId') || null,
-  );
-  const [isDark, setIsDark] = useState(true);
+  const [activeOrderId, setActiveOrderId] = useState<string | null>(orderIdParam);
+  const { isDark, toggleTheme } = useTheme();
   const [isNavigating, setIsNavigating] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
 
-  // Sync mode and tab if passed via query params
   useEffect(() => {
-    if (modeParam && (modeParam === 'buy' || modeParam === 'sell')) {
-      setTradeMode(modeParam);
+    if (!isLoading && (!isAuthenticated || !user?.walletNameInitialized)) {
+      const currentTarget =
+        typeof window !== 'undefined'
+          ? `${window.location.pathname}${window.location.search}`
+          : '/app';
+      router.replace(`/auth?redirect=${encodeURIComponent(currentTarget)}`);
+    }
+  }, [isAuthenticated, isLoading, router, user?.walletNameInitialized]);
+
+  // Sync mode, tab, and active order if passed via query params (including reload)
+  useEffect(() => {
+    if (rawMode === 'buy' || rawMode === 'sell') {
+      setTradeMode(rawMode);
     }
     if (tabParam) {
       setActiveNavTab(tabParam);
     }
-  }, [modeParam, tabParam]);
-
-  const toggleTheme = () => {
-    const next = !isDark;
-    setIsDark(next);
-    if (typeof document !== 'undefined') {
-      document.documentElement.classList.toggle('dark', next);
+    if (orderIdParam) {
+      setActiveOrderId(orderIdParam);
     }
-  };
+  }, [orderIdParam, rawMode, tabParam]);
 
-  const handleTabSwitch = (tab: NavTab) => {
+  const syncUrlParams = useCallback(
+    (next: {
+      tab?: NavTab;
+      mode?: 'buy' | 'sell';
+      asset?: 'ALL' | 'USDT' | 'USDC';
+      amount?: string;
+      orderId?: string | null;
+    }) => {
+      if (typeof window === 'undefined') return;
+      const params = new URLSearchParams(window.location.search);
+      const nextTab = next.tab ?? activeNavTab;
+      const nextMode = next.mode ?? tradeMode;
+      const nextAsset = next.asset ?? marketAsset;
+      const nextAmount = next.amount ?? marketAmount;
+      const nextOrderId = next.orderId !== undefined ? next.orderId : activeOrderId;
+
+      params.set('tab', nextTab);
+      params.set('mode', nextMode);
+      if (nextAsset && nextAsset !== 'ALL') {
+        params.set('asset', nextAsset);
+      } else {
+        params.delete('asset');
+      }
+      if (nextAmount) {
+        params.set('amount', nextAmount);
+      } else {
+        params.delete('amount');
+      }
+      if (nextTab === 'trade-room' && nextOrderId) {
+        params.set('orderId', nextOrderId);
+      } else {
+        params.delete('orderId');
+      }
+
+      const query = params.toString();
+      const target = query ? `${window.location.pathname}?${query}` : window.location.pathname;
+      window.history.replaceState(null, '', target);
+    },
+    [activeNavTab, activeOrderId, marketAmount, marketAsset, tradeMode],
+  );
+
+  const handleTabSwitch = (
+    tab: NavTab,
+    overrides?: {
+      mode?: 'buy' | 'sell';
+      asset?: 'ALL' | 'USDT' | 'USDC';
+      amount?: string;
+      orderId?: string | null;
+    },
+  ) => {
+    syncUrlParams({ tab, ...overrides });
     setIsNavigating(true);
     startTransition(() => {
       setActiveNavTab(tab);
@@ -63,15 +134,36 @@ function MainAppContent() {
     });
   };
 
-  const handleSignOut = () => {
+  const handleTradeModeChange = (nextMode: 'buy' | 'sell') => {
+    setTradeMode(nextMode);
+    syncUrlParams({ mode: nextMode });
+  };
+
+  const handleSignOut = async () => {
     setIsNavigating(true);
-    signOut();
+    setSignOutError(null);
+    const result = await signOut();
+    if (!result.ok) {
+      setSignOutError(result.error.message);
+      setIsNavigating(false);
+      return;
+    }
     router.push('/auth');
   };
 
   const renderActiveCard = () => {
     switch (activeNavTab) {
       case 'trade-room':
+        if (isLoading || !isAuthenticated || !user?.walletNameInitialized) {
+          return (
+            <main className="min-h-screen flex items-center justify-center bg-[var(--bg-page)] text-[var(--text-main)]">
+              <p role="status" className="text-sm text-[var(--surface-500)]">
+                Checking your Supabase session…
+              </p>
+            </main>
+          );
+        }
+
         return (
           <TradeRoom
             orderId={activeOrderId}
@@ -85,13 +177,13 @@ function MainAppContent() {
             showMenuIcon={false}
             showHeader={false}
             initialMode={tradeMode}
-            onModeChange={(m) => setTradeMode(m)}
+            onModeChange={(m) => handleTradeModeChange(m)}
             initialAsset={marketAsset}
             initialAmount={marketAmount}
             onNavigateToWallet={() => handleTabSwitch('wallet')}
             onOrderCreated={(createdOrderId) => {
               setActiveOrderId(createdOrderId);
-              handleTabSwitch('trade-room');
+              handleTabSwitch('trade-room', { orderId: createdOrderId });
             }}
           />
         );
@@ -112,7 +204,7 @@ function MainAppContent() {
             onNewTrade={() => handleTabSwitch('trade')}
             onOpenTradeRoom={(id) => {
               setActiveOrderId(id);
-              handleTabSwitch('trade-room');
+              handleTabSwitch('trade-room', { orderId: id });
             }}
           />
         );
@@ -127,13 +219,20 @@ function MainAppContent() {
             showMenuIcon={false}
             showHeader={false}
             currentMode={tradeMode}
-            onModeChange={(m) => setTradeMode(m)}
+            onModeChange={(m) => handleTradeModeChange(m)}
             onNavigateToOrders={() => handleTabSwitch('orders')}
             onNavigateToMarketplace={(params) => {
-              if (params?.mode) setTradeMode(params.mode);
-              if (params?.asset) setMarketAsset(params.asset as 'ALL' | 'USDT' | 'USDC');
-              if (params?.amount) setMarketAmount(params.amount);
-              handleTabSwitch('market');
+              const nextMode = params?.mode;
+              const nextAsset = params?.asset as 'ALL' | 'USDT' | 'USDC' | undefined;
+              const nextAmount = params?.amount;
+              if (nextMode) setTradeMode(nextMode);
+              if (nextAsset) setMarketAsset(nextAsset);
+              if (nextAmount !== undefined) setMarketAmount(nextAmount);
+              handleTabSwitch('market', {
+                mode: nextMode,
+                asset: nextAsset,
+                amount: nextAmount,
+              });
             }}
           />
         );
@@ -141,14 +240,21 @@ function MainAppContent() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[var(--bg-page)] text-[var(--text-main)] relative flex flex-col justify-start overflow-x-hidden selection:bg-emerald-500 selection:text-white transition-colors duration-300">
+    <div className="min-h-screen w-full bg-[var(--bg-page)] text-[var(--text-main)] relative flex flex-col justify-start overflow-x-hidden selection:bg-emerald-500/30 selection:text-[var(--text-main)] transition-colors duration-300">
       {/* Background ambient lighting */}
       <div className="fixed inset-0 pointer-events-none ambient-glow z-0" />
       <div className="fixed inset-0 pointer-events-none ambient-grid z-0 opacity-40" />
-      <div className="fixed -top-40 left-1/3 w-[500px] h-[500px] rounded-full bg-emerald-500/10 blur-[130px] pointer-events-none z-0" />
+      {signOutError && (
+        <div
+          role="alert"
+          className="fixed top-20 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-400"
+        >
+          {signOutError}
+        </div>
+      )}
 
       {/* Main App Top Navigation Bar */}
-      <header className="sticky top-0 z-40 w-full backdrop-blur-xl bg-[var(--surface-100)]/90 border-b border-[var(--card-border)] shadow-xs transition-colors">
+      <header className="sticky top-0 z-40 w-full backdrop-blur-xl bg-[var(--surface-100)] border-b border-[var(--card-border)] shadow-xs transition-colors">
         <div className="max-w-6xl mx-auto px-3 sm:px-6 h-15 sm:h-18 flex items-center justify-between gap-2 sm:gap-4 py-2">
           {/* Brand Logo & App Tag Box */}
           <Link
@@ -160,46 +266,50 @@ function MainAppContent() {
 
           {/* User Session & Status Actions */}
           <div className="flex items-center gap-1.5 sm:gap-3">
-            {/* User Handle Pill (Hidden on tiny screens to avoid overflow) */}
+            {/* User Handle Pill */}
             {isAuthenticated && user ? (
-              <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-[var(--surface-200)] border border-[var(--card-border)] text-xs font-bold text-[var(--text-main)] shadow-xs shrink-0">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>@{user.walletName}</span>
+              <div
+                role="group"
+                aria-label={`Signed in as @${user.walletName}`}
+                className="flex items-center gap-2 rounded-full glass-pill pl-1 pr-3 py-1 text-xs font-semibold text-[var(--text-main)] shrink-0"
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#10B981] text-white">
+                  <UserRound className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span aria-hidden="true" className="hidden sm:inline max-w-[120px] truncate">
+                  @{user.walletName}
+                </span>
               </div>
             ) : (
               <Link
                 href="/auth"
-                className="px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold shadow-xs transition-colors shrink-0"
+                className="px-3.5 py-1.5 rounded-full bg-[#10B981] hover:bg-[#059669] text-white text-xs font-semibold transition-colors shrink-0"
               >
                 Sign In
               </Link>
             )}
 
-            {/* Buy / Sell Mode Toggle near Sun icon: hidden when in Trade Room */}
+            {/* Buy / Sell Mode Toggle */}
             {activeNavTab !== 'trade-room' && (
-              <div
-                className={`flex items-center p-0.5 rounded-xl bg-[var(--surface-200)] border text-[11px] sm:text-xs font-bold shadow-xs transition-colors shrink-0 ${
-                  tradeMode === 'buy' ? 'border-emerald-500/40' : 'border-rose-500/40'
-                }`}
-              >
+              <div className="flex items-center p-0.5 rounded-full glass-pill text-xs font-semibold shrink-0">
                 <button
                   type="button"
-                  onClick={() => setTradeMode('buy')}
-                  className={`px-2 py-0.5 sm:px-3 sm:py-1 rounded-lg transition-all cursor-pointer ${
+                  onClick={() => handleTradeModeChange('buy')}
+                  className={`px-3 py-1 rounded-full transition-all cursor-pointer ${
                     tradeMode === 'buy'
-                      ? 'bg-emerald-500 text-white shadow-xs font-extrabold'
-                      : 'text-[var(--surface-500)] hover:text-emerald-500'
+                      ? 'bg-[#10B981] text-white shadow-sm font-bold'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                   }`}
                 >
                   Buy
                 </button>
                 <button
                   type="button"
-                  onClick={() => setTradeMode('sell')}
-                  className={`px-2 py-0.5 sm:px-3 sm:py-1 rounded-lg transition-all cursor-pointer ${
+                  onClick={() => handleTradeModeChange('sell')}
+                  className={`px-3 py-1 rounded-full transition-all cursor-pointer ${
                     tradeMode === 'sell'
-                      ? 'bg-rose-500 text-white shadow-xs font-extrabold'
-                      : 'text-[var(--surface-500)] hover:text-rose-500'
+                      ? 'bg-rose-500 text-white shadow-sm font-bold'
+                      : 'text-[var(--text-muted)] hover:text-rose-400'
                   }`}
                 >
                   Sell
@@ -210,14 +320,15 @@ function MainAppContent() {
             {/* Theme Toggle */}
             <button
               type="button"
-              onClick={toggleTheme}
-              className="p-1.5 sm:p-2 rounded-xl bg-[var(--surface-200)] hover:bg-[var(--surface-300)] border border-[var(--card-border)] text-[var(--surface-600)] hover:text-[var(--text-main)] shadow-xs transition-colors focus:outline-none cursor-pointer shrink-0"
-              aria-label="Toggle Theme"
+              onClick={(e) => toggleTheme(e)}
+              className="w-9 h-9 rounded-full border border-[var(--card-border)] bg-[var(--surface-200)] text-[var(--text-muted)] hover:text-[var(--brand-text)] hover:border-[var(--card-border-hover)] flex items-center justify-center transition-all cursor-pointer"
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-pressed={isDark}
             >
               {isDark ? (
-                <Sun className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-amber-400" />
+                <Sun className="w-4 h-4 text-amber-300" />
               ) : (
-                <Moon className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-slate-700" />
+                <Moon className="w-4 h-4 text-[var(--text-muted)]" />
               )}
             </button>
 
@@ -226,10 +337,10 @@ function MainAppContent() {
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="p-1.5 sm:p-2 rounded-xl bg-[var(--surface-200)]/70 hover:bg-rose-500/15 border border-[var(--card-border)] hover:border-rose-500/30 text-[var(--surface-500)] hover:text-rose-400 shadow-xs transition-colors focus:outline-none cursor-pointer shrink-0"
+                className="w-9 h-9 rounded-full border border-[var(--card-border)] bg-[var(--surface-200)] text-[var(--text-muted)] hover:text-rose-400 hover:border-rose-500/30 flex items-center justify-center transition-all cursor-pointer"
                 title="Sign Out"
               >
-                <LogOut className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+                <LogOut className="w-4 h-4" />
               </button>
             )}
           </div>
@@ -248,14 +359,14 @@ function MainAppContent() {
         >
           {/* Segmented Navigation Bar: ONLY shown on desktop (hidden on mobile where BottomNav is active) */}
           {activeNavTab !== 'trade-room' && (
-            <div className="hidden md:grid w-full p-1 rounded-2xl bg-[var(--surface-100)] border border-[var(--card-border)] shadow-md grid-cols-5 gap-1 text-xs font-bold">
+            <div className="hidden md:grid w-full p-1 rounded-full glass-card grid-cols-5 gap-1 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => handleTabSwitch('trade')}
-                className={`py-2.5 rounded-xl transition-all duration-200 ease-out flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] ${
+                className={`py-2 rounded-full transition-all duration-200 ease-out flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] ${
                   activeNavTab === 'trade' || activeNavTab === 'buy' || activeNavTab === 'sell'
-                    ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/25 scale-[1.02]'
-                    : 'text-[var(--surface-500)] hover:text-emerald-400 hover:bg-emerald-500/10 hover:scale-[1.02]'
+                    ? 'bg-[#10B981] text-white font-bold shadow-sm scale-[1.02]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
               >
                 <span>Trade</span>
@@ -263,10 +374,10 @@ function MainAppContent() {
               <button
                 type="button"
                 onClick={() => handleTabSwitch('market')}
-                className={`py-2.5 rounded-xl transition-all duration-200 ease-out flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] ${
+                className={`py-2 rounded-full transition-all duration-200 ease-out flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] ${
                   activeNavTab === 'market'
-                    ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/25 scale-[1.02]'
-                    : 'text-[var(--surface-500)] hover:text-emerald-400 hover:bg-emerald-500/10 hover:scale-[1.02]'
+                    ? 'bg-[#10B981] text-white font-bold shadow-sm scale-[1.02]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
               >
                 <span>Market</span>
@@ -274,10 +385,10 @@ function MainAppContent() {
               <button
                 type="button"
                 onClick={() => handleTabSwitch('wallet')}
-                className={`py-2.5 rounded-xl transition-all duration-200 ease-out flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] ${
+                className={`py-2 rounded-full transition-all duration-200 ease-out flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] ${
                   activeNavTab === 'wallet'
-                    ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/25 scale-[1.02]'
-                    : 'text-[var(--surface-500)] hover:text-emerald-400 hover:bg-emerald-500/10 hover:scale-[1.02]'
+                    ? 'bg-[#10B981] text-white font-bold shadow-sm scale-[1.02]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
               >
                 <span>Wallet</span>
@@ -285,22 +396,22 @@ function MainAppContent() {
               <button
                 type="button"
                 onClick={() => handleTabSwitch('orders')}
-                className={`py-2.5 rounded-xl transition-all duration-200 ease-out flex items-center justify-center gap-1 relative cursor-pointer active:scale-[0.98] ${
+                className={`py-2 rounded-full transition-all duration-200 ease-out flex items-center justify-center gap-1 relative cursor-pointer active:scale-[0.98] ${
                   activeNavTab === 'orders'
-                    ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/25 scale-[1.02]'
-                    : 'text-[var(--surface-500)] hover:text-emerald-400 hover:bg-emerald-500/10 hover:scale-[1.02]'
+                    ? 'bg-[#10B981] text-white font-bold shadow-sm scale-[1.02]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
               >
                 <span>Orders</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" />
               </button>
               <button
                 type="button"
                 onClick={() => handleTabSwitch('profile')}
-                className={`py-2.5 rounded-xl transition-all duration-200 ease-out flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] ${
+                className={`py-2 rounded-full transition-all duration-200 ease-out flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] ${
                   activeNavTab === 'profile'
-                    ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/25 scale-[1.02]'
-                    : 'text-[var(--surface-500)] hover:text-emerald-400 hover:bg-emerald-500/10 hover:scale-[1.02]'
+                    ? 'bg-[#10B981] text-white font-bold shadow-sm scale-[1.02]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
               >
                 <span>Profile</span>
@@ -309,7 +420,7 @@ function MainAppContent() {
           )}
 
           {/* Active Card Content with Suspense and Animated Transition */}
-          <div className="w-full shadow-2xl rounded-3xl overflow-hidden transition-all duration-300">
+          <div className="w-full transition-all duration-300">
             {isNavigating ? (
               <SkeletonCard />
             ) : (
@@ -321,10 +432,7 @@ function MainAppContent() {
 
       {/* Footer */}
       <footer className="relative z-10 border-t border-[var(--card-border)] bg-[var(--surface-100)] py-4 text-center text-xs text-[var(--surface-500)]">
-        <div className="flex items-center justify-center gap-2">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-          <span>Double-Entry Custody Protected · Direct UPI & IMPS Rails (India)</span>
-        </div>
+        <span>RAMP-FLOW · Direct UPI &amp; IMPS Settlement</span>
       </footer>
 
       {/* Mobile Bottom Navigation */}

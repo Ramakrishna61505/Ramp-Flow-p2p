@@ -1,21 +1,20 @@
 /**
- * Crow-Link design tokens: light neutral surfaces with restrained emerald/teal accent.
- * Designed around the Crow-Link handshake brand mark.
+ * Shared RAMP-FLOW design tokens.
  */
 export const colors = {
-  background: '#FFFFFF',
-  surface: '#F8FAFC',
-  surfaceElevated: '#F1F5F9',
-  border: '#E2E8F0',
-  borderStrong: '#CBD5E1',
-  textPrimary: '#0F172A',
-  textSecondary: '#475569',
-  textMuted: '#64748B',
-  accent: '#0D9488',
-  accentHover: '#0F766E',
-  accentSoft: '#CCFBF1',
-  success: '#059669',
-  successSoft: '#D1FAE5',
+  background: '#191A19',
+  surface: '#1E1F1E',
+  surfaceElevated: '#252625',
+  border: '#333333',
+  borderStrong: '#F3F3F3',
+  textPrimary: '#FFFFFF',
+  textSecondary: '#B0B0B0',
+  textMuted: '#B0B0B0',
+  accent: '#B9FF66',
+  accentHover: '#A5E94F',
+  accentSoft: '#29391B',
+  success: '#B9FF66',
+  successSoft: '#29391B',
   warning: '#D97706',
   warningSoft: '#FEF3C7',
   danger: '#DC2626',
@@ -24,8 +23,8 @@ export const colors = {
 
 export const typography = {
   fontFamily:
-    '"IBM Plex Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-  monoFamily: '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+    '"Space Grotesk", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  monoFamily: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
   sizes: {
     xs: 12,
     sm: 14,
@@ -58,10 +57,10 @@ export const spacing = {
 } as const;
 
 export const radii = {
-  sm: 10,
-  md: 14,
-  lg: 20,
-  xl: 24,
+  sm: 8,
+  md: 12,
+  lg: 24,
+  xl: 32,
   pill: 9999,
 } as const;
 
@@ -95,8 +94,10 @@ export const CUSTOMER_TABS: readonly { id: CustomerTabId; label: string }[] = [
 export type AdminNavId =
   | 'dashboard'
   | 'users'
+  | 'admin-accounts'
   | 'disputes'
   | 'support'
+  | 'announcements'
   | 'withdrawals'
   | 'fees'
   | 'reconciliation'
@@ -106,8 +107,10 @@ export type AdminNavId =
 export const ADMIN_NAV_ITEMS: readonly { id: AdminNavId; label: string }[] = [
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'users', label: 'Users' },
+  { id: 'admin-accounts', label: 'Support Accounts' },
   { id: 'disputes', label: 'Disputes' },
   { id: 'support', label: 'Live Support Desk' },
+  { id: 'announcements', label: 'Announcements' },
   { id: 'withdrawals', label: 'Withdrawals' },
   { id: 'fees', label: 'Fees & Wallet' },
   { id: 'reconciliation', label: 'Reconciliation' },

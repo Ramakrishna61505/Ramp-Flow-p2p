@@ -36,9 +36,19 @@ export class AdminErrorBoundary extends Component<Props, State> {
   override render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <main style={{ padding: 24, fontFamily: 'system-ui, sans-serif' }}>
+        <main
+          style={{
+            minHeight: '100vh',
+            padding: 24,
+            backgroundColor: 'var(--admin-bg, #09090b)',
+            color: 'var(--admin-text-main, #fafafa)',
+            fontFamily: 'Inter, system-ui, sans-serif',
+          }}
+        >
           <h1>Admin Console Error</h1>
-          <p>Reference ID: {this.state.correlationId}</p>
+          <p style={{ color: 'var(--admin-text-secondary, #a1a1aa)' }}>
+            Reference ID: {this.state.correlationId}
+          </p>
         </main>
       );
     }

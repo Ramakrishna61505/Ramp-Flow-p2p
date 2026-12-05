@@ -224,7 +224,40 @@ npx supabase db lint --fail-on warning
 npx supabase test db
 ```
 
-The local database is available at `postgresql://postgres:postgres@127.0.0.1:54322/postgres`; Supabase Studio is at `http://127.0.0.1:54323`. Local email messages are captured by Inbucket at `http://127.0.0.1:54324`.
+The local database is available at `postgresql://postgres:postgres@127.0.0.1:54322/postgres`; Supabase Studio is at `http://127.0.0.1:54323`. Local email messages are captured by Mailpit at `http://127.0.0.1:54324`. The local auth config sends a six-digit OTP email and redirects to the web app on port 5173.
+
+For web email-OTP authentication, create `apps/web/.env.local` with the local API URL and the **anon/public** key shown by `npx supabase status`:
+
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<local anon key>
+```
+
+Never use the `service_role` key in a browser environment. Restart `npm run dev:web` after changing this file. OTP emails from the local stack can be read in Mailpit. This browser-auth setup is for local testing; production deployment still requires a reviewed server-side session/cookie design and production-specific configuration.
+
+For the admin console, create `apps/admin/.env.local` with the same local API URL and **anon/public** key:
+
+```dotenv
+VITE_SUPABASE_URL=http://127.0.0.1:54321
+VITE_SUPABASE_ANON_KEY=<local anon key>
+```
+
+The local Supabase config enables mandatory authenticator-app TOTP for admins and allows the admin redirect on port 5174. After changing Supabase Auth config, restart the local services without resetting the database:
+
+```powershell
+npx supabase stop
+npx supabase start
+```
+
+To grant the first local Super Admin, use the UUID of an existing local Auth user that already has a profile. This bootstrap script only targets the named local Docker database, refuses to modify existing memberships, and refuses to create a second active Super Admin:
+
+```powershell
+.\scripts\bootstrap-local-super-admin.ps1 -UserId <local-auth-user-uuid>
+```
+
+Copy the UUID from the user row in the local Supabase Studio Authentication → Users page. The script does not read or change the user's password.
+
+Sign in to the admin app at `http://localhost:5174` and enroll TOTP when prompted. Never put a service-role key in either app's `.env.local`; the admin invitation function keeps that key server-side.
 
 To discard local database contents and replay all migrations from scratch, use:
 
